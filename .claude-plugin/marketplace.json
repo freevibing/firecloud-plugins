@@ -1,0 +1,14 @@
+{
+  "name": "firecloud",
+  "description": "Firecloud for AI tools: skills, an orchestrator and the Firecloud platform tools.",
+  "owner": {
+    "name": "Firecloud"
+  },
+  "plugins": [
+    {
+      "name": "firecloud",
+      "source": "./plugins/claude",
+      "description": "Firecloud skills, orchestrator agent, slash commands and platform tools."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "firecloud",
+  "version": "0.1.0+547966155773",
+  "description": "Build and run Firecloud apps, flows and agents from ChatGPT or Codex: Firecloud's skills and platform tools. Sign in with your Firecloud account on first use.",
+  "author": {
+    "name": "Firecloud",
+    "url": "https://fire.cloud"
+  },
+  "homepage": "https://fire.cloud",
+  "repository": "https://github.com/freevibing/firecloud-plugins",
+  "keywords": [
+    "firecloud",
+    "apps",
+    "automation",
+    "agents",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Firecloud",
+        "shortDescription": "Build and run apps with AI",
+        "longDescription": "Firecloud turns what you ask for into working apps, flows and agents. This plugin gives ChatGPT and Codex Firecloud's own skills, so they know how to build apps well, and the Firecloud tools to create, preview, publish and fix them in your Firecloud workspace. Sign in with your Firecloud account the first time you use it.",
+        "developerName": "Firecloud",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Build and preview apps",
+          "Publish apps",
+          "Create flows and automations",
+          "Read app logs"
+        ],
+        "websiteURL": "https://fire.cloud",
+        "privacyPolicyURL": "https://fire.cloud/privacy",
+        "termsOfServiceURL": "https://fire.cloud/terms",
+        "defaultPrompt": [
+          "Build me a Firecloud app that tracks my team's tasks.",
+          "List my Firecloud apps and tell me what each one does.",
+          "Find out why my Firecloud app's preview fails and fix it."
+        ],
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}
