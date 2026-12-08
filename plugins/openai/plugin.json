@@ -33,6 +33,7 @@
         "websiteURL": "https://fire.cloud",
         "privacyPolicyURL": "https://fire.cloud/privacy",
         "termsOfServiceURL": "https://fire.cloud/terms",
+        "supportURL": "https://fire.cloud/terms#contact",
         "defaultPrompt": [
           "Build me a Firecloud app that tracks my team's tasks.",
           "List my Firecloud apps and tell me what each one does.",
