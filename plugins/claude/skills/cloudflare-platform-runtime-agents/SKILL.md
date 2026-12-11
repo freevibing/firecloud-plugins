@@ -194,13 +194,101 @@ does not look like a size problem when it happens:
   looked thin rather than truncated.
 
 When a result is cut the agent receives a `truncated` field beside the text, carrying the
-limit, the real size, and the instruction to ask for less. Prefer not to rely on it:
+limit, the real size, and the instruction to ask for less. Never rely on it. Every App
+tool that returns a list or a text **pages** it, the way every Firecloud tool does:
 
-- Return the smallest complete unit. Trim long text fields for the model and keep the
-  full text wherever the app will need it later, such as for a citation a reader opens.
-- Cap list lengths in the tool itself, and let the caller ask for more explicitly.
-- Say in the tool's own response how much was left out, so the agent can decide whether
-  to narrow the query or ask for the next page.
+- A **default size** suited to the common case, never a fixed cut picked by hand.
+- The answer always **says what is left**: a `page` block with `offset`, `count`, `total`,
+  `remaining`, `nextOffset` and one plain `note` ("Pages 1–50 of 312; 262 left — call
+  again with offset 50 for the next part").
+- The **asking agent chooses** the size and the part through `offset` and `limit`
+  arguments: more when it needs the whole, less to check one thing.
+- The only ceiling is `maxToolResultChars`. Asking past it returns the part that fits
+  and the offset of the next one: never an error, never a silent cut.
+- Keep a number only where it holds back money or a real platform limit, and then as a
+  setting with a default.
+
+Copy this helper into the App (for example `src/server/paged.ts`) and use it in every
+tool that returns a list or a text. It is the same one Firecloud's own tools use:
+
+```ts
+export type PageRequest = { offset?: number; limit?: number };
+export type PageInfo = {
+  offset: number;
+  count: number;
+  total: number;
+  remaining: number;
+  nextOffset: number | null;
+  unit: "items" | "characters";
+  note: string;
+};
+
+// What an item costs once it reaches the agent: the answer is pretty-printed
+// into an MCP text part, then serialized again, so quotes and line breaks
+// are escaped twice. Budget against that, not the compact JSON.
+export function relayedSize(value: unknown) {
+  const pretty = JSON.stringify(value, null, 2).replace(/\n/g, "\n    ");
+  return JSON.stringify(JSON.stringify(pretty)).length;
+}
+
+// The tool-result budget: read it from the binding's maxToolResultChars.
+export function pageList<T>(
+  all: readonly T[],
+  request: PageRequest,
+  options: { defaultLimit: number; maxChars?: number; noun?: string },
+): { items: T[]; page: PageInfo } {
+  const total = all.length;
+  const offset = Math.min(request.offset ?? 0, total);
+  let items = all.slice(
+    offset,
+    offset + (request.limit ?? options.defaultLimit),
+  );
+  if (options.maxChars !== undefined) {
+    let used = 1_000,
+      fit = 0;
+    for (const item of items) {
+      used += relayedSize(item) + 8;
+      if (fit > 0 && used > options.maxChars) break;
+      fit += 1;
+    }
+    items = items.slice(0, fit);
+  }
+  const end = offset + items.length;
+  const noun = options.noun ?? "items";
+  const note =
+    total === 0
+      ? `No ${noun}.`
+      : end < total
+        ? `${noun} ${offset + 1}–${end} of ${total}; ${total - end} left — call again with offset ${end} for the next part.`
+        : `${noun} ${offset + 1}–${end} of ${total}; nothing left.`;
+  return {
+    items,
+    page: {
+      offset,
+      count: items.length,
+      total,
+      remaining: total - end,
+      nextOffset: end < total ? end : null,
+      unit: "items",
+      note,
+    },
+  };
+}
+```
+
+Texts page the same way, counted in characters and stopping at a line end; see
+`app/lib/paged-results.shared.ts` in Firecloud for `pageText`. Give each paged tool
+`offset` and `limit` input fields and tell the agent in the tool description:
+"Results are paged: never conclude something is missing while `page.remaining` is above
+zero." Ranked search has no total: fetch one more than asked and say "more may match; ask from
+offset N" instead of promising a count (`pageRanked` in the same file). The same rule
+covers anything an agent is given, not only tool results: a list put into its
+instructions becomes a short count there plus a paged tool for the rest. Point the agent
+at an index it can page (all page titles, all proposals) rather
+than pasting the first N into its instructions.
+
+Also return the smallest complete unit: trim long text fields for the model and keep the
+full text wherever the App will need it later, such as for a citation a reader opens.
 
 Raising `maxToolResultChars` is the right move for an app whose tools genuinely return
 documents. It is not free: a tool result is re-sent with the transcript on every later
@@ -741,8 +829,8 @@ await env.APP_AGENT.fetch(
 }
 ```
 
-- `limit`: the spending limit or `maxSteps` was reached; `result.text` holds
-  what the run said last.
+- `limit`: the spending limit was reached, or the run used its last step and
+  said something is left; `result.text` holds what the run said last.
 - Stopping stops the run's helpers too, and nothing more is charged.
 - An unknown id answers 404.
 - On an own server runs work the same way (runtime 1.94.0 or later), without
@@ -841,9 +929,11 @@ on, placed just before the turn's `finish` chunk and before `done`:
   included. Show it as it is; an app must never estimate it.
 - `endReason` says why the turn ended:
   - `"finished"`: the assistant stopped on its own, or paused for the person.
-  - `"step_limit"`: it was still working when it reached its last step, which
-    runs without tools. One that stops by itself in the wrap-up step before it
-    has `"finished"`.
+  - `"step_limit"`: the step limit took its tools away for the last step, and
+    the assistant said in that step that something is left. Its answer says
+    what it didn't get to. An answer that completes the work in that last step,
+    or says neither, has `"finished"`; so has one that stops by itself in the
+    wrap-up step before it.
   - `"time_limit"`: the same for the time limit, or the server ended the turn.
   - `"length"`: the output ceiling cut the reply; it is incomplete, so offer to
     continue it rather than showing it as done.
@@ -1424,6 +1514,20 @@ const step = await response.json();
 // step.output: the answer in your schema.
 // step.workspace: { key, revision, changes: [{ path, kind, size }] }
 ```
+
+An answer becomes `step.output` only when it matches `outputSchema`: every
+field the schema lists in `required`, each value's type, and `enum` values. A
+field the schema leaves out of `required` may be missing. An answer that doesn't
+match is asked for once more, telling the model what was wrong, and
+`step.report.answerCorrected` is `true` when the corrected answer is the one you
+get. If that answer doesn't match either, the step fails with 500
+`think_step_failed`, `failure.code` `runtime_ai_answer_unfit` (`retryable: true`,
+`nextAction: "retry"`), and `problems` naming each field, such as
+`{ field: "decisions[0].way", problem: "is missing; it must be one of \"full\", \"summary\", \"library\"" }`;
+`error` says the same in one sentence. Run the step again or show what is
+missing; there is no partial answer to use. A matching answer costs no extra
+call. Own servers check answers the same way from the runtime release after
+1.107.0.
 
 During the step the assistant gets `workspace_list`, `workspace_read` (in parts,
 by line), `workspace_search` and, when it may write, `workspace_write`,

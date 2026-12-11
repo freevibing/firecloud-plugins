@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "firecloud",
-  "version": "0.1.0+547966155773",
+  "version": "0.1.0+d302b6233249",
   "description": "Build and run Firecloud apps, flows and agents from ChatGPT or Codex: Firecloud's skills and platform tools. Sign in with your Firecloud account on first use.",
   "author": {
     "name": "Firecloud",

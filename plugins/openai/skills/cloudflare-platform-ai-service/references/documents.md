@@ -274,6 +274,14 @@ async function readDocumentPages(
       imageText?: unknown; // PDFs with imageText: same shape as /v1/pdf/text
       pageSources?: Array<"native" | "image_text" | "blank" | "unreadable">;
       tokens?: number; // converted formats: Markdown tokens
+      // What the file says about itself; absent when it says nothing. Each
+      // field is present only when the file states it readably.
+      metadata?: {
+        title?: string;
+        author?: string; // several authors are joined with "; "
+        created?: string; // ISO 8601, as precise as the file: "2019", "2019-03-14T09:26:53Z"
+        modified?: string; // no offset when the file gives none
+      };
     };
     billing?: { status: "settlement_failed"; error: string };
     payerKind?: "runtime_app_customer" | "firecloud_account";
@@ -282,5 +290,7 @@ async function readDocumentPages(
 ```
 
 `POST /v1/document/pages` takes the same body, `Content-Type` and `X-Firecloud-File-Name` rules as `/v1/markdown`, plus `text/plain` (`.txt`) and `text/markdown` (`.md`), and returns ordered pages with character offsets instead of one Markdown string. PDFs (up to 15 MB) are read from their text layer for free, one page per PDF page with its real number; `imageText=auto|required` and `model` behave exactly as on `/v1/pdf/text` and can use runtime credits. Word, Excel, OpenDocument, Numbers, CSV, HTML and XML (up to 12 MB) go through the same billed Markdown conversion as `/v1/markdown` and are split on their top-level headings, which is one page per sheet for spreadsheets; a section longer than about 3,000 characters is cut into windows under its heading. Images become one page labelled `image`. Plain text and Markdown are paged directly for free. Use it when the App needs to quote or cite a place in a document: store `pages` as they come and cite `label` plus `start`/`end`; the offsets index `text`, so a citation can be checked with a plain string comparison and no model call.
+
+`metadata` is what the file states about itself: PDF information dictionary and XMP, `docProps/core.xml` for Word and Excel, `meta.xml` for OpenDocument. Older Excel (`.xls`, `.et`), Numbers, CSV, HTML, XML, images, plain text and Markdown return none. The saved dates are the file's claim, and a copy, export or re-save can change them: weigh `created` and `modified` against dates in the text, and never show them as the document's date on their own. Metadata that is broken is left out; the pages still come back.
 
 `POST /v1/markdown` accepts one raw document body up to 12 MB: a PDF; a JPEG, PNG, WebP, GIF, BMP or SVG image; Word `.docx`; Excel `.xlsx`, `.xlsm`, `.xlsb`, `.xls` or `.et`; OpenDocument `.odt` or `.ods`; Apple Numbers `.numbers`; CSV; HTML; or XML. PowerPoint is not supported. Send the document's exact MIME type (for Office files the `application/vnd.openxmlformats-officedocument.…` or `application/vnd.ms-excel…` type, never `application/octet-stream`) and a URI-encoded basename whose extension matches that type in `X-Firecloud-File-Name`; a mismatch is refused before any credits are reserved. The service authenticates the runtime actor, reserves a bounded size-based credit amount, uses Cloudflare Workers AI Markdown Conversion, omits PDF metadata, settles billing, and returns rendered Markdown. Use it for document rendering and structure conversion, not as a guarantee that scan-only PDF body text will be transcribed; use the explicit `imageText` PDF modes for the bounded scan shape above. Upload the original binary to R2 before enqueueing background work; Queue and Durable Object messages should contain only an opaque job id and actor context, never the file bytes or base64.

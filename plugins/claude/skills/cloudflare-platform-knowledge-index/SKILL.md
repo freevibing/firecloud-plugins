@@ -66,6 +66,32 @@ const response = await env.KNOWLEDGE.fetch(
 );
 ```
 
+## How many passages a search returns
+
+Set `maxResults` on the binding to the most one search may return: 10 when it
+is left out, at most 50. A single query may ask for fewer with
+`ai_search_options.retrieval.max_num_results`, never more; a larger number is
+lowered to `maxResults`, on fire.cloud and on a person's own server alike.
+
+```ts
+body: JSON.stringify({
+  query,
+  ai_search_options: { retrieval: { max_num_results: limit } },
+}),
+```
+
+How many passages a question needs varies, so let the assistant choose each
+time. Give the App's search tool a `limit` argument and pass it through. An App
+setting, if it has one, is the most the assistant may ask for, not a fixed
+number for every search. A broad question answered from one large search is
+usually faster and cheaper than many small ones.
+
+Search has no offset and promises no total. Page it as ranked results: when a
+search returns as many passages as asked, say that more may match and that the
+next part comes from asking for the current number plus `limit`, up to
+`maxResults` (`pageRanked` in the paging helper; see `runtime-agents.md`, "How
+large a tool result may be").
+
 ## Custom metadata and boosting
 
 Declare application-owned metadata on the Knowledge binding. Field names and
