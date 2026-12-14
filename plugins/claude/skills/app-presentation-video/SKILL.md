@@ -16,14 +16,16 @@ the result and one next action. Include visible cursor movement, clicks and the
 App’s animation so the viewer sees how it works.
 Write the voiceover before capturing so each scene has a purpose, in the
 language the person writes in, and name that language in the plan so the voice
-is native to it. Keep on-screen
-copy short and readable on a phone. Use the App's own colors and typography.
+fits it. Start with a specific need and let the first interaction answer it.
+Use one narrator. Give the ready film the App's accent and a clean recording
+with its timeline. Time the press to the action word and hold on the result.
+Keep the captions short enough to read on a phone.
 
 Give the scenes, their lines and the music to the ready film of
 `references/app-video.md`: it builds the title, the App window, the labels, the
 captions and the closing line, so there is no film code to write. Write a film
 of your own only when the person asked for something the ready film cannot
-show, such as animated callouts, comparisons, zooming or an unusual opening.
+show, such as animated callouts, comparisons or an unusual opening.
 Preserve the real App's controls and claims; do not draw an imitation screen
 and call it a working demonstration.
 

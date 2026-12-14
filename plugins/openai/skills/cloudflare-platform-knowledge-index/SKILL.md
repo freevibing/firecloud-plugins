@@ -32,6 +32,7 @@ export interface Env {
 
 ```txt
 POST   /v1/knowledge/ingest       { name, content, metadata? }
+GET    /v1/knowledge/items        list documents, a page at a time
 GET    /v1/knowledge/items/:id    observe/wait for indexing
 DELETE /v1/knowledge/items/:id    delete one document
 POST   /v1/knowledge/query        { query | messages, metadataEquals?, ai_search_options? }
@@ -43,6 +44,19 @@ GET    /v1/knowledge/stats        instance/indexing health
 
 A search answers `{ chunks }`. Each chunk has its `text`, its `score` and
 `item: { key, name }`: the key and name of the document it comes from.
+
+An item, from ingest, `GET /v1/knowledge/items/:id` or the list, is
+`{ id, name, status, chunks_count, … }`. `name` is the name given at ingest, as
+plain text of at most 255 characters (a longer one is refused with `400`); it is
+`null` for a document added before names were kept. `status` is `queued`,
+`running`, `completed` or `error`. Show the name to people and keep the `id`
+to read or delete the document: the library already remembers which documents
+it holds, so an App needs no table of its own for them.
+
+`GET /v1/knowledge/items?limit=50&cursor=…` lists the library's documents. It
+needs the `inspect` grant. `limit` is 1 to 100 (50 when left out). The answer is
+`{ items, cursor }`; pass `cursor` back to read the next page, until it is
+`null`. Deleting a document removes it, and its name, from the list.
 
 Ingestion is asynchronous and normally returns `202`; poll the returned item id
 before relying on it in search. Forward signed runtime actor headers on

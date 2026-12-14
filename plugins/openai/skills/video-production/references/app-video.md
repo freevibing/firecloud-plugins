@@ -22,7 +22,11 @@ it a second time. The sections after this one hold the detail for each step.
    person writes in: the words here give their meaning. Keep the choice that
    declines last.
 2. **Plan and price.** Plan the shortest film of that kind that shows the App
-   well, as a few scenes. A scene is one thing the App does, with one or two
+   well, as a few scenes. Open on a concrete need. Read the lines aloud in
+   your head. Use one breath per thought, speak numbers as people say them,
+   and put the name of the control near the press. Keep the same speaker,
+   language and register from the first line to the last. Use a quiet
+   instrumental without vocals if music fits. A scene is one thing the App does, with one or two
    short spoken lines about exactly that: the line is heard while its scene
    shows it. Write every word of the film in the language the person writes
    in, and name that language in the plan: each line is then spoken by a voice
@@ -34,6 +38,7 @@ it a second time. The sections after this one hold the detail for each step.
      // The language the film is written in, as a code: "it", "de", "fr",
      // "pt-BR". Without it the voice can be English, whatever the lines say.
      language: "en",
+     accent: "#82b3ff", // a six-digit colour from the App
      title: "Tidy Tasks", // the film opens on it
      subtitle: "Your day, in one list",
      ending: "Open Tidy Tasks and add your first task",
@@ -67,8 +72,21 @@ it a second time. The sections after this one hold the detail for each step.
        mcp.platform_list_ai_models({ taskType, runnableOnly: true }),
      ),
    );
-   // The speech model set as the default in Firecloud comes first.
-   const voiceModel = voices.models[0]?.modelId ?? null;
+   // Use one narrator throughout. Honour an explicit model or voice request first.
+   // For English and Italian these are the tutorial narrators, Bella and Matilda.
+   const locale = plan.language.toLowerCase().split(/[-_]/)[0];
+   const narrator = { en: "hpp4J3VqNfWAUOO0d1Us", it: "XrExE9yKIg1WjnnlVkGX" }[
+     locale
+   ];
+   const eleven =
+     narrator &&
+     voices.models.find(
+       (m) =>
+         m.modelId === "elevenlabs/eleven-multilingual-v2" &&
+         m.invocation?.inputSchema?.properties?.voiceId,
+     );
+   const voiceModel = (eleven || voices.models[0])?.modelId ?? null;
+   const voiceId = eleven ? narrator : null;
    const musicInput = (model) => {
      // A music model's schema is often a choice of shapes (`anyOf`): the
      // first is the plain prompt, and it says which of these it takes.
@@ -89,13 +107,19 @@ it a second time. The sections after this one hold the detail for each step.
            action: "render_video",
            idempotencyKey: "quote-film",
            source: "export default () => null;",
+           resolution: { width: 1920, height: 1080 },
            durationInFrames: filmSeconds * 30,
            maxRenderSeconds: Math.ceil(filmSeconds * 1.5 + 60),
          },
        },
        ...(voiceModel ? lines : []).map((text) => ({
          tool: "generate_ai_speech",
-         arguments: { model: voiceModel, text, language: plan.language },
+         arguments: {
+           model: voiceModel,
+           text,
+           language: plan.language,
+           ...(voiceId ? { voiceId } : {}),
+         },
        })),
        ...songs.models.map((model) => ({
          tool: "generate_ai_music",
@@ -103,19 +127,29 @@ it a second time. The sections after this one hold the detail for each step.
        })),
      ],
    });
+   const amount = (step) => step.credits ?? step.highCredits;
+   const blocked = quote.steps.filter(
+     (step) =>
+       step.tool !== "generate_ai_music" &&
+       (step.refused || amount(step) == null),
+   );
+   if (blocked.length) return { blocked }; // correct and re-quote before offering
    const credits = (steps) =>
-     steps.reduce((sum, step) => sum + (step.credits ?? 0), 0);
+     steps.reduce((sum, step) => sum + (amount(step) ?? 0), 0);
    const upToTen = (n) => Math.ceil(n / 10) * 10;
    const music = quote.steps
-     .filter((step) => step.tool === "generate_ai_music" && step.credits)
-     .sort((a, b) => a.credits - b.credits)[0];
+     .filter(
+       (step) => step.tool === "generate_ai_music" && amount(step) != null,
+     )
+     .sort((a, b) => amount(a) - amount(b))[0];
    const base = credits(
      quote.steps.filter((step) => step.tool !== "generate_ai_music"),
    );
    return {
      withoutMusic: upToTen(base), // M
-     withMusic: music ? upToTen(base + music.credits) : null, // N
+     withMusic: music ? upToTen(base + amount(music)) : null, // N
      voiceModel,
+     voiceId,
      musicModel: music?.model ?? null,
      musicInput: music
        ? musicInput(songs.models.find((m) => m.modelId === music.model))
@@ -124,8 +158,11 @@ it a second time. The sections after this one hold the detail for each step.
    };
    ```
 
-   Recording runs on the test allowance and is not in the quote. A part with no
-   model to run, or a refused step, is left out of the film and of the price.
+   Recording runs on the test allowance and is outside the quote. For
+   `blocked`, fix the rejected input or select another runnable narrator in
+   the film's language and quote again. Only offer a price for a complete plan.
+   When no speech model can run, say the film will have captions only in
+   the price question. Leave out unpriced music.
 
 3. **Ask about music, with the prices.** Ask “With music?” and say in the same
    question that the prices cover voice, music and putting the video together,
@@ -152,6 +189,7 @@ it a second time. The sections after this one hold the detail for each step.
    const appHandle = AGENT_NAME; // the App's
    const plan = PLAN; // the plan you priced, unchanged
    const voiceModel = VOICE_MODEL; // from the quote call, or null
+   const voiceId = VOICE_ID; // same voice as quoted, or null
    const musicModel = MUSIC_MODEL; // null when the person chose no music
    const musicInput = MUSIC_INPUT; // from the quote call
    // What an earlier call already made. On a second call, fill these in from
@@ -164,40 +202,64 @@ it a second time. The sections after this one hold the detail for each step.
    // nothing else from this call inside it.
    // say(director, scene, line) marks the moment that line is heard.
    const recording = async () => {
-     await recordScene("add", async (director) => {
-       await say(director, 0, 0); // "Type a task and press Add."
-       await director.click(page.getByRole("textbox", { name: "New task" }));
-       await director.type("Water the tomatoes");
-       await director.click(page.getByRole("button", { name: "Add" }));
-       await director.pause(600);
-     });
-     await recordScene("done", async (director) => {
-       const done = page.getByRole("checkbox", { name: "Water the tomatoes" });
-       await director.click(done);
-       await say(director, 1, 0); // "One tap marks it done."
-     });
+     await recordScene(
+       "add",
+       async (director) => {
+         const input = page.getByRole("textbox", { name: "New task" });
+         await director.focus(input, { scale: 1.35 });
+         await director.click(input);
+         await say(director, 0, 0); // "Type a task and press Add."
+         await director.type("Water the tomatoes", { min: 35, max: 65 });
+         await director.click(page.getByRole("button", { name: "Add" }), {
+           at: 0.82,
+         });
+         await director.pause(750);
+       },
+       { pointer: false, detail: true },
+     );
+     await recordScene(
+       "done",
+       async (director) => {
+         const done = page.getByRole("checkbox", {
+           name: "Water the tomatoes",
+         });
+         await director.focus(done, { scale: 1.45 });
+         await director.moveTo(done);
+         await say(director, 1, 0); // "One tap marks it done."
+         await director.click(done, { at: 0.25 });
+         await expect(done).toBeChecked();
+       },
+       { pointer: false, detail: true },
+     );
    };
 
-   // a. One voice clip per line, all at once: said[scene][line].
-   const speak = async (text) => {
-     for (let attempt = 0; voiceModel && attempt < 2; attempt++)
-       try {
-         const { managedAi } = await mcp.platform_generate_ai_speech({
-           appHandle,
-           model: voiceModel,
-           text,
-           language: plan.language, // a voice native to the film's language
-         });
-         const { url, seconds } = managedAi.result;
-         return { text, voice: url, ...(seconds ? { seconds } : {}) };
-       } catch {}
-     return { text }; // without a voice the line is a caption only
+   // a. Keep every successful clip. A partial voice track is unfinished.
+   const speak = async (text, clip) => {
+     if (!voiceModel) return { text };
+     if (clip?.voice) return clip;
+     try {
+       const { managedAi } = await mcp.platform_generate_ai_speech({
+         appHandle,
+         model: voiceModel,
+         text,
+         language: plan.language,
+         ...(voiceId ? { voiceId } : {}),
+       });
+       const { url, seconds } = managedAi.result;
+       return { text, voice: url, seconds };
+     } catch {
+       return { text };
+     }
    };
-   const said =
-     have.said ??
-     (await Promise.all(
-       plan.scenes.map((scene) => Promise.all(scene.lines.map(speak))),
-     ));
+   const said = await Promise.all(
+     plan.scenes.map((scene, i) =>
+       Promise.all(
+         scene.lines.map((text, j) => speak(text, have.said?.[i]?.[j])),
+       ),
+     ),
+   );
+   if (voiceModel && said.flat().some((line) => !line.voice || !line.seconds))
+     return { ...have, said, status: "incomplete_speech" };
 
    // b. The music is made while the App is recorded.
    const music =
@@ -266,8 +328,10 @@ it a second time. The sections after this one hold the detail for each step.
    const started = await mcp.platform_render_video({
      action: "render_video",
      idempotencyKey: `film-${Date.now()}`, // new for every render
+     resolution: { width: 1920, height: 1080 },
      film: {
        title: plan.title,
+       accent: plan.accent,
        subtitle: plan.subtitle,
        ending: plan.ending,
        scenes: plan.scenes.map((scene, index) => {
@@ -287,6 +351,20 @@ it a second time. The sections after this one hold the detail for each step.
      : { ...made, started }; // without a job, the answer says why
    ```
 
+   For `incomplete_speech`, stop before music, recording or render. Recover
+   a missing URL or duration from the original result where possible. Check
+   the failed operation before retrying. Keep successful clips in `have.said`
+   and retry only confirmed missing lines within the approved amount. Report
+   anything that prevents completing the narration.
+
+   Use `{ pointer: false, detail: true }` on each close-up. Keep the
+   1280 × 720 layout. Detail records up to 1.5× the pixels on each axis,
+   capped at 1920 × 1080. Leave detail off for long or motion-heavy takes
+   near the recording size limit. Always pass the timeline. The film
+   draws the pointer on every frame. Focus once on the area where the action
+   happens, keeping both the control and its result in view. Leave room to
+   see the result. Avoid chasing every mouse move with the camera.
+
    Put each `say` at the moment its line belongs: just before the action it
    describes, or just after the result it names. The actions go on while the
    line is heard, a later line waits for the one before it, and a scene does
@@ -303,8 +381,7 @@ it a second time. The sections after this one hold the detail for each step.
    with `have.said`, `have.music` and `have.recordings` filled in and
    `have.operationId` left null, so only the missing scene is recorded.
 
-   Leave `viewport` out: the recording is then 1280 × 720, the film's own
-   size. Film the App as it is: changing its files for a take makes the
+   Leave `viewport` out for the default 1280 × 720 layout. Film the App as it is: changing its files for a take makes the
    fingerprint stale and the take is lost.
 
 5. **Wait for the film.** In this chat a read of the job waits up to 30
@@ -413,7 +490,7 @@ await recordScene(
     await director.pause(800); // Let the viewer read the result.
     await director.focus(null);
   },
-  { caption: "Add a task" },
+  { caption: "Add a task", pointer: false },
 );
 await recordScene(
   "finish",
@@ -424,12 +501,17 @@ await recordScene(
     await director.skip("Saving", () => expect(done).toBeChecked());
     await director.pause(1200);
   },
-  { caption: "Tick it off" },
+  { caption: "Tick it off", pointer: false },
 );
 ```
 
 - `click(locator)` moves to the control and presses it; `moveTo(locator)` only
   points. Either also takes `{x, y}`. Off-screen targets scroll into view first.
+- `click(locator, { at: 0.6 })` travels now and waits to press until at least
+  60% of the most recent `say` line has played. Choose the fraction where the
+  action word falls. It is a cue, not word detection. For an early action
+  word, `moveTo` before `say`. Travel and checking the target take time.
+  A late arrival presses as soon as the control is ready.
 - `type(text)` types into the focused field; click the field first.
 - `scroll(locator)` brings it into view; `scroll(y)` scrolls the page to a pixel
   position.
@@ -450,9 +532,9 @@ walkthrough. `captureScene` remains useful for an optional poster or a
 supporting still image.
 
 The browser delivers about 20–25 pictures per second, so a pointer drawn in the
-picture moves at that rate. For a polished film, pass `pointer: false` and draw
-the pointer, click pulses and camera in the film from the timeline; they then
-move at the film's own frame rate. Keep the default pointer for a quick clip
+picture moves at that rate. For a ready film pass `pointer: false`. The
+film draws the pointer, click pulses and camera from the timeline at the
+output frame rate. Keep the default pointer for a quick clip
 used without a composed film.
 
 Respect the live duration, count and size limits. Await the returned operation
@@ -477,7 +559,7 @@ A line is heard while its scene shows what it says. So every spoken line is
 its own speech clip, made before the recording: its result gives the clip's
 `url` and its length in `seconds`. Give `generate_ai_speech` the `language` the
 line is written in, as a code such as `it`, `de` or `fr-CA`, whichever speech
-model is used: the voice is then one native to that language. Without it the
+model is used: the model can then use that language where supported. Without it the
 voice can be English, and an English voice reads Italian or French with a
 strong English accent. Pass the clip's
 length to
@@ -519,6 +601,10 @@ await mcp.platform_render_video({
   picture then rests on its last frame. The recording's length is read from
   the recording, so a scene made from one takes no `seconds`; only a clip
   that is not a recording of the App needs its length there.
+- Set `film.accent` to the App’s six-digit hex colour. The ready film uses it
+  on the opening and closing cards, scene progress and clicks. With a clean
+  recording (`pointer: false`) and its timeline it draws the pointer itself.
+  It adjusts the level of each measured MP3 or WAV speech clip.
 - Each press of the pointer is heard as a soft click and each key typed as a
   key tap, at the moments the recording's timeline holds. A scene without a
   `timeline` has neither.
@@ -538,7 +624,7 @@ shown at its full length.
 ### A film of your own
 
 Write the film yourself only when the ready film cannot show what the person
-asked for: another layout, cut waits, a drawn pointer, pictures between scenes.
+asked for: another layout, cut waits or pictures between scenes.
 Call `render_video` with `action: "render_video"`, default-export TSX `source`,
 `assets` mapping names to owned media URLs and timelines, `inputProps`,
 `durationInFrames`, `maxRenderSeconds` and a new `idempotencyKey`.
@@ -670,41 +756,10 @@ the clip's size and its `director` list every step in ms from the clip's start:
 each move's curve (`from`, `control1`, `control2`, `to` as `{x, y}` viewport
 pixels between `startMs` and `endMs`), clicks with the pressed `target` box,
 typing, scrolls, `focus` frames with their `box` and `scale`, voice-over lines
-and skippable waits. This draws the pointer for a clip recorded with
-`pointer: false`, shown in its window from `startFrame`:
-
-```tsx
-function Pointer({ timeline, startFrame }) {
-  const ms = ((useCurrentFrame() - startFrame) / 30) * 1000;
-  const moves = timeline.director.filter((step) => step.type === "move");
-  const move = moves.findLast((step) => step.startMs <= ms) ?? moves[0];
-  if (!move) return null;
-  const u = Math.min(
-    1,
-    Math.max(0, (ms - move.startMs) / (move.endMs - move.startMs || 1)),
-  );
-  const t = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2; // The recorder's easing.
-  const at = (key) =>
-    (1 - t) ** 3 * move.from[key] +
-    3 * (1 - t) ** 2 * t * move.control1[key] +
-    3 * (1 - t) * t ** 2 * move.control2[key] +
-    t ** 3 * move.to[key];
-  const { width, height } = timeline.viewport;
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      style={{
-        position: "absolute",
-        width: 28,
-        left: `${(at("x") / width) * 100}%`,
-        top: `${(at("y") / height) * 100}%`,
-      }}
-    >
-      <path d="M3 2l7 19 2.5-8 8-2.5z" fill="white" stroke="black" />
-    </svg>
-  );
-}
-```
+and skippable waits. For a custom film
+with `pointer: false`, evaluate the recorded cubic Bézier at
+`u ** 3 * (10 + u * (6 * u - 15))`, where `u` is elapsed move time divided by
+duration and clamped to 0–1. Anchor the arrow by its tip.
 
 To zoom, move and scale one layer holding the clip, pointer and click pulses
 inside the window, and let the window crop it, so the pointer stays on its

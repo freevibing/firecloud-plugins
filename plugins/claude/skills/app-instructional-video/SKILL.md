@@ -16,9 +16,10 @@ with assertions that the result really happened. Show the controls people will
 actually use, including enough context to find them. Explain one step at a time.
 
 Write narration in plain language, in the language the person writes in, with
-short matching captions; name that language in the plan so the voice is native
-to it. Pace scenes to
-the measured narration, leaving time to see the result. Use continuous recordings
+short matching captions. Keep one narrator. Give the film a clean recording
+and the director timeline. Frame the control in context, move there while the
+person hears its name and cue the press to the measured line. Let the viewer
+see the result before starting the next step. Use continuous recordings
 of the actual interactions, including visible mouse movement, clicks, typing,
 scrolling and UI animation. Retain the recording and synchronized interaction
 timeline. Add callouts where those actions justify them; screenshots can support
