@@ -139,7 +139,7 @@ habits keep a change recoverable when that matters for the App:
 The migration test tries a change on a throwaway database before it touches any
 records. In Firecloud chat these are host calls under `tools.*` inside
 `execute`. External Platform MCP clients use `prepare_app_migration_test` /
-`run_app_migration_test` with `agentName`. For an initial empty database, set
+`run_app_migration_test` with `appHandle`. For an initial empty database, set
 `baseSchemaSql: ""` and `sampleDataSql: ""`; the D1 records reference linked
 above shows the call shapes.
 

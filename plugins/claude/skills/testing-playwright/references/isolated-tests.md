@@ -25,7 +25,7 @@ user to retrieve a code for automated checks.
 For a presentation or instructional video, use `capture_app_scenes` instead of
 adding transport routes or screenshot files to the App. It runs authored browser
 actions against the exact `expectedWorkspaceFingerprint` in an isolated App with
-the same demonstration sign-in helpers described above. Supply `agentName`, a
+the same demonstration sign-in helpers described above. Supply `appHandle`, a
 stable `idempotencyKey`, `code`, and optionally `viewport` and `timeoutMs`.
 
 ```js

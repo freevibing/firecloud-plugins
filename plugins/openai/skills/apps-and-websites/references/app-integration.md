@@ -193,6 +193,14 @@ authorized entries or named sets from that source; do not invent keys or search
 unrelated private registries. Set membership expands at build time. A consumer
 cannot name a set that was not imported into the catalogue.
 
+When the builder offers `discover_skills`, use `target: "app"` with the requested
+capability to show the customer eligible package keys, versions and files. Keep
+their private packages. Copy each chosen package's `pins` entry into its registry
+source, e.g. `{"id":"library","type":"registry","pins":{"guide":"<returned SHA-256>"}}`.
+Select its exact key in `appSkills` and only the requested consumers. On updates
+compare file hashes, explain the changed files and preserve old pins unless the
+customer chooses the new version. Never infer App access from a Chat release.
+
 Every consumer gets one merged discovery/read surface for its selected sources.
 Load metadata first and read relevant bodies/resources when needed. Do not add
 per-source search tools, an App help endpoint or a manual-reading domain action.

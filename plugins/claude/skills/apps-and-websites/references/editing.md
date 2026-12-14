@@ -14,10 +14,17 @@ For a new React/Worker App, start with `initialize_app` as the foundation descri
   not an App operation namespace.
 - Through external Platform MCP, read with `list_app_files` / `read_app_file`;
   write text with `write_app_file` or atomically batch it with `import_app_files`.
-  These use the App's `agentName`. Read `get_app_workspace_state` immediately
-  before a mutation and pass its `workspaceFingerprint` unchanged as
-  `expectedWorkspaceFingerprint`. On a conflict, reread and reconcile; do not
-  overwrite another writer. Check `list_app_activity` before editing a shared App.
+  Use the same App’s `appHandle` throughout. Pass `workspaceFingerprint` from
+  `get_app_workspace_state` unchanged as `expectedWorkspaceFingerprint`.
+  For a root App, a current file or directory read can supply that fingerprint
+  directly. Reuse it for the next edit based on that snapshot, then use the
+  successful edit’s `workspaceState.workspaceFingerprint`. If a read omits the
+  fingerprint, get state and reread the relevant files. When combining files
+  or pages, check they share one fingerprint. If they differ or a write returns
+  `workspace_fingerprint_conflict`, refresh state, reread and reconcile before
+  retrying. Never use a saved `revisionId` read’s fingerprint, a file hash or
+  an operation’s fingerprint to guard an edit.
+  Check `list_app_activity` before editing a shared App.
   Local disk edits do not change this remote workspace until imported. The App
   chat's `state.*` helpers are not external Platform MCP tools.
 

@@ -149,7 +149,7 @@ it a second time. The sections after this one hold the detail for each step.
    call:
 
    ```js
-   const agentName = AGENT_NAME; // the App's
+   const appHandle = AGENT_NAME; // the App's
    const plan = PLAN; // the plan you priced, unchanged
    const voiceModel = VOICE_MODEL; // from the quote call, or null
    const musicModel = MUSIC_MODEL; // null when the person chose no music
@@ -183,7 +183,7 @@ it a second time. The sections after this one hold the detail for each step.
      for (let attempt = 0; voiceModel && attempt < 2; attempt++)
        try {
          const { managedAi } = await mcp.platform_generate_ai_speech({
-           agentName,
+           appHandle,
            model: voiceModel,
            text,
            language: plan.language, // a voice native to the film's language
@@ -205,7 +205,7 @@ it a second time. The sections after this one hold the detail for each step.
      (musicModel
        ? mcp
            .platform_generate_ai_music({
-             agentName,
+             appHandle,
              model: musicModel,
              input: musicInput,
            })
@@ -225,15 +225,15 @@ it a second time. The sections after this one hold the detail for each step.
    let take;
    if (have.operationId)
      take = await mcp.platform_get_app_operation({
-       agentName,
+       appHandle,
        operationId: have.operationId,
        waitMs: 25000,
      });
    else {
      const { workspaceFingerprint } =
-       await mcp.platform_get_app_workspace_state({ agentName });
+       await mcp.platform_get_app_workspace_state({ appHandle });
      take = await mcp.platform_record_app_video({
-       agentName,
+       appHandle,
        expectedWorkspaceFingerprint: workspaceFingerprint,
        idempotencyKey: `film-take-${Date.now()}`, // new for every take
        code,
@@ -242,7 +242,7 @@ it a second time. The sections after this one hold the detail for each step.
    const operationId = take.operationId ?? have.operationId;
    for (let i = 0; i < 6 && ["queued", "running"].includes(take.status); i++)
      take = await mcp.platform_get_app_operation({
-       agentName,
+       appHandle,
        operationId,
        waitMs: 25000,
      });
@@ -386,7 +386,7 @@ that; end with the finished film.
 ## Record actual interactions once
 
 Read `get_app_workspace_state` for the exact fingerprint. Call `record_app_video`
-with `agentName`, `expectedWorkspaceFingerprint`, a stable `idempotencyKey` and
+with `appHandle`, `expectedWorkspaceFingerprint`, a stable `idempotencyKey` and
 Playwright `code`; `viewport` is 1280 × 720 when left out. The code starts on
 the real App and receives
 `page`, `context`, `request`, `expect`, `recordScene` and optional `captureScene`.

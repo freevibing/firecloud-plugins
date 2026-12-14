@@ -9,7 +9,7 @@ for on-demand browser modules and workers read `references/browser-builds.md`.
 
 In an App chat, `check_typescript` and `preview_app` are direct tools, also
 available as `tools.*` inside `execute`. External Platform MCP uses
-`run_app_typecheck` and `preview_app` with `agentName`; read their live schemas
+`run_app_typecheck` and `preview_app` with `appHandle`; read their live schemas
 for workspace-fingerprint and async-operation arguments. Do not apply the App
 chat's job polling syntax below to external MCP operations.
 

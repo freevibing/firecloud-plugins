@@ -157,7 +157,7 @@ operation works the same way; a change names you.
 
 ```json
 {
-  "agentName": "space-notes",
+  "appHandle": "space-notes",
   "environment": "preview",
   "repository": "space-1",
   "operation": "save",

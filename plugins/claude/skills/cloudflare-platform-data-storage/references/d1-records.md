@@ -48,7 +48,7 @@ return await tools.run_migration_test({ upSql, downSql });
 
 Require a passing result. An external Platform MCP client calls
 `prepare_app_migration_test` and `run_app_migration_test` with the same SQL inputs
-plus `agentName`. These calls use a throwaway database, not the App's records.
+plus `appHandle`. These calls use a throwaway database, not the App's records.
 A migration file may contain
 any SQL the database accepts, including renames, drops, triggers and `CHECK`;
 a file that fails stops the build with the database's own error.

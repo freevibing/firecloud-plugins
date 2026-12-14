@@ -119,7 +119,7 @@ Instructions can be long: up to **200,000 characters**. The platform keeps the t
 - **How it is read.** The file's text becomes the binding's `instructions` when the app is built. Change the file and rebuild to change the brief.
 - **One source only.** Give either `instructions` or `instructionsFile`, not both.
 
-**The 5 KB limit.** Everything else in `APP_AGENT_CONFIG` still has to fit in one Cloudflare text binding of **5,120 bytes**: models, tool lists, client tools, connections, defaults, and the scopes that capabilities such as `child_app_creator` add. See Cloudflare's [5 KB environment-variable limit](https://developers.cloudflare.com/workers/platform/limits/#environment-variables).
+**The 5 KB limit.** Everything else in `APP_AGENT_CONFIG` still has to fit in one Cloudflare text binding of **5,120 bytes**: models, tool lists, client tools, connections, libraries, defaults, and the scopes that capabilities such as `child_app_creator` add. See Cloudflare's [5 KB environment-variable limit](https://developers.cloudflare.com/workers/platform/limits/#environment-variables).
 
 - **When it is checked.** Manifest validation and preview reject settings over the limit. The error names the binding, the measured bytes and the limit.
 - **What counts.** Instructions do not count toward it.
@@ -612,6 +612,39 @@ What Firecloud does:
 - It works in a private preview and in a published App, at its own address on
   Firecloud. It does not run on a local development server.
 
+## Searching the App's own libraries
+
+An assistant can search the App's own libraries. Name each `knowledge_index`
+binding in the assistant's binding:
+
+```json
+{
+  "type": "think_agent",
+  "name": "APP_AGENT",
+  "libraries": ["KNOWLEDGE"]
+}
+```
+
+Each library becomes a tool named `search_<library>`, such as `search_knowledge`.
+The App writes no route for it.
+
+- **What it returns.** The passages that match best, each with its document's
+  name, its text and its score. The search shows in the stored conversation like
+  any other tool call.
+- **How many.** Up to the library's `maxResults`. The model may ask for fewer with
+  the tool's `limit`.
+- **As whom.** The App, with the library's own search mode. Everyone who chats
+  searches the whole library. When a search must narrow by person, group or
+  metadata, write that tool yourself (`managed-services/knowledge-index.md`).
+- **Adding a library.** Only a build adds one. It seals the library for this App
+  and puts that in `APP_AGENT_CONFIG`, so editing the settings can drop a library
+  but can't add one. Each library takes about 1,100 bytes of the 5,120-byte budget.
+- **What it can't name.** A library kept per group, because a conversation
+  doesn't say which group it is for, and one whose `grants` leave out `query`.
+  The build says so.
+- **Your own servers.** It works the same way from runtime 1.109.0. A package
+  that names libraries asks for that runtime.
+
 ## Using a service with the account of whoever is chatting
 
 An assistant can use a service the person connected. Call `find_connectors` for
@@ -916,8 +949,31 @@ on, placed just before the turn's `finish` chunk and before `done`:
       "model": "openai/gpt-5.5",
       "inputTokens": 1830,
       "outputTokens": 412,
-      "credits": 3
+      "credits": 3,
+      "calls": [
+        {
+          "model": "openai/gpt-5.5",
+          "reasoning": "low",
+          "inputTokens": 820,
+          "outputTokens": 96,
+          "reasoningTokens": 40,
+          "cachedInputTokens": 0,
+          "durationMs": 2140,
+          "cost": { "amount": 1, "unit": "credits" }
+        },
+        {
+          "model": "openai/gpt-5.5",
+          "reasoning": "low",
+          "inputTokens": 1010,
+          "outputTokens": 316,
+          "reasoningTokens": 112,
+          "cachedInputTokens": 768,
+          "durationMs": 4380,
+          "cost": { "amount": 2, "unit": "credits" }
+        }
+      ]
     },
+    "durationMs": 7210,
     "endReason": "finished"
   }
 }
@@ -927,6 +983,26 @@ on, placed just before the turn's `finish` chunk and before `done`:
   included. `model` is the model the turn actually ran on.
 - `credits` is the figure the turn's billing row records, credit ceiling
   included. Show it as it is; an app must never estimate it.
+- `calls` lists each model call of the turn in order: every tool round, and a
+  summary written to shorten a long conversation. Each has:
+  - `model`: the route the call went to.
+  - `reasoning`: the thinking level the call was sent with, after the route's
+    levels were applied to what the App asked for: `"none"` to `"max"`, `"on"`,
+    `"default"` when the provider's own default was left in place, or null when
+    the model does not think, or no level was sent to a model whose levels are
+    unknown.
+  - `inputTokens`, `outputTokens`, `reasoningTokens` and `cachedInputTokens`:
+    what the provider reported. Input includes cached tokens; output includes
+    reasoning tokens.
+  - `durationMs`: how long the call took.
+  - `cost`: `{ "amount", "unit" }`. On fire.cloud the unit is `"credits"`, what
+    the call was charged. On your own servers it is `"USD"`, worked out from the
+    price set for the model on the server's Models screen, as its Usage screen
+    works it out. `cost` is null when the model has no price, or the provider
+    reported no tokens; show it as unknown, never as zero.
+- `durationMs` beside `usage` is how long the whole turn took, from its start to
+  the end of its answer.
+- Your own servers send `calls` from runtime 1.109.0 on, and never `credits`.
 - `endReason` says why the turn ended:
   - `"finished"`: the assistant stopped on its own, or paused for the person.
   - `"step_limit"`: the step limit took its tools away for the last step, and
@@ -1119,7 +1195,7 @@ A parent app taken to an own server keeps this assistant unchanged: the same `th
 
 ### Check publishing room before building a child
 
-Before substantial work on a new child that the maker wants published, call `get_child_app_publication_allowance` without `draftId`. For an edit to an existing child, pass that draft's id: replacing an existing publication does not require a new slot. The tool needs the parent's deployed `platform:child_apps:publish` grant. An external owner uses `get_app_child_publication_allowance` with `agentName` naming the parent and the normal `platform:apps:build:read` scope. Both paths read the same parent quota.
+Before substantial work on a new child that the maker wants published, call `get_child_app_publication_allowance` without `draftId`. For an edit to an existing child, pass that draft's id: replacing an existing publication does not require a new slot. The tool needs the parent's deployed `platform:child_apps:publish` grant. An external owner uses `get_app_child_publication_allowance` with `appHandle` naming the parent and the normal `platform:apps:build:read` scope. Both paths read the same parent quota.
 
 The result includes `maxActivePublishedApps`, `currentUsage`, `remaining`, `targetAlreadyPublished` and `canPublish`. A null limit or remaining value means unlimited. If `canPublish` is false, explain that the parent has no publishing room before spending on the build. Failed or unavailable reads are not permission to assume unlimited capacity.
 
@@ -1172,7 +1248,7 @@ Use `kind: "tests"` for a runtime builder's saved child-test operation. Forward 
 
 Keep pending operations pending after a bounded wait or a closed tab. On reconnect, read the same saved id. Publication is complete only at `status: "succeeded"`; check the resulting live app before displaying a working link. For tests, also inspect `result.ok`, assertions and cleanup evidence: a completed runner operation can contain failed tests. Missing results, failed status reads and interrupted operations are not success and must not automatically trigger another paid run.
 
-An external owner diagnosing a runtime child-test operation can use direct Platform MCP `get_app_operation { agentName: <parent>, childDraftId, operationId }`. That read checks parent ownership separately and can inspect saved results after runtime grants are removed. It neither impersonates the maker nor resumes work.
+An external owner diagnosing a runtime child-test operation can use direct Platform MCP `get_app_operation { appHandle: <parent>, childDraftId, operationId }`. That read checks parent ownership separately and can inspect saved results after runtime grants are removed. It neither impersonates the maker nor resumes work.
 
 ## MCP-specific guidance
 

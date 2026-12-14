@@ -35,7 +35,7 @@ access.
   with `set_who_pays` and say so in one line. If a use serves visitors and
   they have not said, suggest that in one plain sentence. `get_who_pays`
   reads who pays for each. A harness building the App through the Platform
-  MCP has both under the same names; each takes the App's `agentName`.
+  MCP has both under the same names; each takes the App's `appHandle`.
 - Do not decide who pays in the App's code: the builder changes it in App
   settings without a rebuild. Call the service with the request's actor
   headers, signed in or not, and before the first happy-path test show what

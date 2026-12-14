@@ -62,7 +62,7 @@ On yes, generate it with AI image generation:
 1. `list_ai_models` with `taskType: "text-to-image"` and `runnableOnly: true`;
    pick a capable model.
 2. `generate_ai_image` with `model` set to that model's id, equal `width` and
-   `height` (1024 when the model allows it), `agentName` set to the App, and
+   `height` (1024 when the model allows it), `appHandle` set to the App, and
    a prompt such as: "Flat app icon for a painting app: a single bold
    paintbrush, centred, simple shapes, solid deep blue background filling the
    square, no text, no border." Name the subject and colours the App already

@@ -41,6 +41,9 @@ GET    /v1/knowledge/jobs/:id     inspect a job
 GET    /v1/knowledge/stats        instance/indexing health
 ```
 
+A search answers `{ chunks }`. Each chunk has its `text`, its `score` and
+`item: { key, name }`: the key and name of the document it comes from.
+
 Ingestion is asynchronous and normally returns `202`; poll the returned item id
 before relying on it in search. Forward signed runtime actor headers on
 request-driven calls (required for `/v1/knowledge/chat`). For background work
@@ -81,16 +84,32 @@ body: JSON.stringify({
 ```
 
 How many passages a question needs varies, so let the assistant choose each
-time. Give the App's search tool a `limit` argument and pass it through. An App
-setting, if it has one, is the most the assistant may ask for, not a fixed
-number for every search. A broad question answered from one large search is
-usually faster and cheaper than many small ones.
+time. The assistant's own search tool (below) takes a `limit`; a search tool the
+App writes should take one too and pass it through. An App setting, if it has
+one, is the most the assistant may ask for, not a fixed number for every search.
+A broad question answered from one large search is usually faster and cheaper
+than many small ones.
 
 Search has no offset and promises no total. Page it as ranked results: when a
 search returns as many passages as asked, say that more may match and that the
 next part comes from asking for the current number plus `limit`, up to
 `maxResults` (`pageRanked` in the paging helper; see `runtime-agents.md`, "How
 large a tool result may be").
+
+## An assistant that searches the library
+
+Name the library in the App's assistant, and the assistant can search it with
+no route of the App's:
+
+```json
+{ "type": "think_agent", "name": "APP_AGENT", "libraries": ["KNOWLEDGE"] }
+```
+
+The assistant gets a `search_knowledge` tool. It searches as the App, up to
+`maxResults`, and returns each passage with its document's name, text and score.
+See `runtime-agents.md`, "Searching the App's own libraries". Write the search
+tool yourself only when it must narrow the search: by group, with
+`metadataEquals`, or with boosts.
 
 ## Custom metadata and boosting
 

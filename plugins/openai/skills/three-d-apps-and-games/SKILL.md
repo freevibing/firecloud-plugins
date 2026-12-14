@@ -17,6 +17,11 @@ Also load `cloudflare-platform-data-storage` for scores or saves (D1),
 `cloudflare-platform-realtime` for rooms, `assets-and-media` for model,
 texture or audio files, and `testing-playwright` before writing tests.
 
+For cinematic lighting, believable motion, materials or rendering defects,
+look for `firecloud-3d-graphics` in the available skills. If absent and
+`discover_skills` is available, search by effect, then read only the relevant
+recipe and example from the returned version. Continue here when unavailable.
+
 ## 1. The dependency set that builds
 
 Use exactly these runtime dependencies. They install and bundle inside the
@@ -725,7 +730,7 @@ songs    menu (45 seconds) + play (90 seconds) + game-over (20 seconds)
   building), honor it without asking again. For an unspecified model, favor
   ElevenLabs; for an unspecified tier, use one instrumental play loop.
 - Generate with `list_ai_models` (`taskType: "music-generation"`) and
-  `generate_ai_music` (`model`, `agentName`, `input`). Each model has its own
+  `generate_ai_music` (`model`, `appHandle`, `input`). Each model has its own
   strict input schema (`invocation.inputSchema` in the listing; unknown keys
   are rejected): `minimax/music-2.6` takes `prompt`, `instrumental: true`,
   `outputFormat: "mp3"` and no duration; `elevenlabs/music-v2` takes
@@ -735,7 +740,7 @@ songs    menu (45 seconds) + play (90 seconds) + game-over (20 seconds)
   loops cleanly, instrumental only". A menu track is calmer than the play
   track; a game-over track is short and does not loop.
 - Store the result with the game: `attach_app_managed_ai_asset`
-  (`agentName`, `resultId`, `desiredPath: "public/music/play.mp3"`,
+  (`appHandle`, `resultId`, `desiredPath: "public/music/play.mp3"`,
   `expectedWorkspaceFingerprint`). Never move audio bytes through chat or
   text-file tools. Names: `menu.mp3`, `play.mp3`, `gameover.mp3`.
 - Declare the files on the card so the hub, the service worker and the tests

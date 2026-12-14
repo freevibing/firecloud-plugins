@@ -35,7 +35,7 @@ optional `component` is a complete default-export React module for `src/App.tsx`
 importing only `react`, `react-dom` or `./styles.css` (no other module exists yet).
 Optional `styles` appends CSS; omitting `component` gives Hello, world! Use the
 structured input, not an `execute` script. External Platform MCP also takes
-`agentName` and `expectedWorkspaceFingerprint` from `get_app_workspace_state`.
+`appHandle` and `expectedWorkspaceFingerprint` from `get_app_workspace_state`.
 
 The initializer reports a nonempty `/app` without changing it; read and edit that
 work. It is optional for existing imports, other frameworks and server-only
@@ -151,3 +151,12 @@ The App's icon, favicon and install icons, or a logo → `app-icons`.
 Assets/uploads and their storage lifecycle → `assets-and-media`. Sign-in →
 `cloudflare-platform-managed-service-auth`. Paid services and who pays →
 `cloudflare-platform-managed-services`, then its selected service/recovery skill.
+
+## Platform MCP App handles
+
+Carry `app.appHandle` from `create_app` (or `appHandle` from `list_apps`) into
+App workspace tools. This is the existing workspace handle, which may differ
+from the title, published address and runtime App ID. `agentName` remains a
+compatibility alias in App inputs and responses. Both inputs must match if
+supplied together. For `copy_app`, use `sourceAppHandle` for an owned source.
+Actual runtime-agent bindings and profiles keep their agent names.
