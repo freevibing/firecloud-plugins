@@ -41,11 +41,12 @@ Payload:
 
 ```ts
 {
-  to: string | string[];
+  to: string | string[];  // up to 50 addresses, who all see each other
   subject: string;        // what the email is about, in a few words
   preview?: string;       // the line an inbox shows after the subject (≤200)
   blocks: EmailBlock[];   // 1 to 60 blocks, in reading order
   reason?: string;        // why this person gets it, shown in the footer (≤300)
+  idempotencyKey?: string; // this email's own name (≤200), so a retry can't send it twice
 }
 ```
 
@@ -89,6 +90,7 @@ async function sendOrderShipped(
       }),
       body: JSON.stringify({
         to: order.email,
+        idempotencyKey: `order-${order.id}-shipped`,
         subject: "Your order is on its way",
         preview: "It left the studio today. Track it any time.",
         blocks: [
@@ -134,6 +136,32 @@ Without that second argument the platform rejects the send with the same
 Older Apps that send `{ to, subject, html, text? }` still work, but their
 email goes out as written, without the App's frame or footer. Move them to
 blocks when you touch that code.
+
+## How many it can send
+
+Each address counts as one email. A workspace's Apps share one number of emails
+a day, and each person signed in to an App can have it send some of them every
+few minutes. Firecloud's own emails, such as sign-in codes, never count.
+
+| Answer                    | What it means, and what to do                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `429 email_limit_reached` | No room now. Nothing was sent. Tell the person, or keep the email and send it after the `Retry-After` seconds; don't loop. |
+| `409 email_in_progress`   | The same `idempotencyKey` is being sent right now. Try again after `Retry-After` with the same key.                        |
+| `403 app_not_live`        | This App was deleted or unpublished after the request began. Nothing to retry.                                             |
+| `403 another_apps_email`  | The binding belongs to another App. Send with the headers of a request to this App. Nothing to retry.                      |
+| `423 app_paused`          | Firecloud paused this App. Nothing is sent until it is open again.                                                         |
+| `502`                     | The email did not go out. Try again with the same `idempotencyKey`.                                                        |
+
+Give an email that a retry, a double click or a repeated webhook could send
+twice an `idempotencyKey` made from what it is about, such as
+`order-${order.id}-shipped`. Within a day, the same key, subject and addresses
+send once, and the repeat answers `{ ok: true }` like the first.
+
+`send` throws instead of answering, with the same code at the start of the
+message: `email_limit_reached: …`.
+
+Write to one person per email unless they know each other. Never take the
+address to write to from a public form without a limit of your own.
 
 ## Who it comes from
 
