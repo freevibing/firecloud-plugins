@@ -5,15 +5,14 @@ description: "Make App ads, vertical videos and press kits, create a finished vi
 
 # Produce finished videos
 
-For an App ad, social cut, launch or press kit, or a revision of one, read
-`references/app-campaign.md` first. Each chosen destination gets its own edit.
-Use `references/app-video.md` for real App capture. For a phone card, follow
-the focused card recipe there. An estimated crop can advertise the wrong item.
-Check the card, confirmation, duration and copy against the approved plan.
-For an open ad brief, develop the human premise before choosing footage.
-Use a single native performance and film.cutawayAtSeconds when the idea
-returns to a speaker. Save each job ID before starting another paid step.
-Never loop on a permanent provider failure or buy a pending shot twice.
+For an App campaign, press kit, vertical edit or revision, see
+`references/app-campaign.md` for approval and delivery. Choose the work that
+fits this business, its audience and the owner's intent. Use
+`references/creative-direction.md` for craft questions from concept to review,
+and `references/app-video.md` for capturing a real App. These resources offer
+techniques. The brief determines which, if any, belong in the film.
+Save job IDs and reuse existing media. Never loop on a permanent failure or
+buy a pending shot twice.
 
 Use this when a person asks for a film, story, advertisement, music video, longer
 clip, or several scenes that should become one video. Carry the request through
@@ -32,40 +31,15 @@ the scenes, their lines and the music and needs no film code.
 ## Plan the film before spending
 
 Infer reasonable creative choices from the request. Ask only for a missing choice
-that materially changes the result or cost. Keep a compact shot plan in the
-available workspace or durable conversation state, then update it as work finishes:
+that materially changes the result or cost. Keep the creative intent, timing, asset roles, approvals,
+costs and progress together. Design the form around what the viewer should
+experience. A single image with sound might carry a whole idea. A complex
+sequence might need a detailed storyboard. A production technique is useful
+only if it serves this particular work.
 
-```json
-{
-  "targetSeconds": 60,
-  "aspectRatio": "16:9",
-  "story": "Establish the place, follow the action, reveal its result.",
-  "continuity": "Same subject, clothing, palette, location and light.",
-  "audio": "Natural sound in each shot; no exact external soundtrack requested.",
-  "shots": [
-    {
-      "id": "opening",
-      "seconds": 10,
-      "action": "Establish the subject and place."
-    },
-    {
-      "id": "action",
-      "seconds": 30,
-      "action": "Develop the action in supported shot lengths."
-    },
-    {
-      "id": "ending",
-      "seconds": 20,
-      "action": "Show the result and a deliberate ending."
-    }
-  ]
-}
-```
-
-This is a narrative plan, not a provider payload: split each section into durations
-the selected model actually accepts. Assign each supplied asset a role: subject
-appearance, setting, movement, opening/ending frame, voice, music, or ambience.
-Keep its authorized handle and actual duration. Generate missing reference images
+Check what the selected model supports before committing to timing. Give
+supplied assets purposeful roles such as subject, setting, movement, first or
+last frame, voice, music or ambience. Keep their authorized handles and durations. Generate missing reference images
 only when useful to the requested result; retain a consistent subject and style.
 
 Discover runnable video models and their invocation schemas with `list_ai_models`

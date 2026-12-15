@@ -9,12 +9,12 @@ adding export routes to the App.
 
 For ads, vertical cuts, press kits and revisions, follow `app-campaign.md`
 instead of the standard questions and individual speech clips below. Use
-the recording instructions here for the App itself. For every film include
+the recording instructions here when showing the App. For every film include
 `delivery` beside `film` on render_video, with a title, suggested launch copy
 and any timed captions as described there. Reuse a settled goal or approved
 plan from this conversation. Ask again if scope or cost changes. For approval,
-use the `videoPlan` card in `app-campaign.md` and include three visual beats,
-the full read and the destination. Keep the decline choice last.
+use the `videoPlan` card in `app-campaign.md` with the visual idea, destination
+and any spoken words. Keep the decline choice last.
 
 ## A focused card for a phone ad
 
@@ -40,23 +40,13 @@ answers arrive parsed. One `execute` call lasts five minutes at most, so a long
 wait spans several calls: read the same operation or job again and never start
 it a second time. The sections after this one hold the detail for each step.
 
-1. **Ask the kind.** When the person has not said it, ask “Which kind of
-   video?” with the choices “Presentation”, “How-to video”, “Social ad” and “Not now”,
-   before any other work. Nothing is priced yet, so the question stays short.
-   Write this question and the next, and every choice, in the language the
-   person writes in: the words here give their meaning. Keep the choice that
-   declines last.
-2. **Plan and price.** Plan the shortest film of that kind that shows the App
-   well, as a few scenes. Open on a concrete need. Read the lines aloud in
-   your head. Use one breath per thought, speak numbers as people say them,
-   and put the name of the control near the press. Keep the same speaker,
-   language and register from the first line to the last. Use a quiet
-   instrumental without vocals if music fits. A scene is one thing the App does, with one or two
-   short spoken lines about exactly that: the line is heard while its scene
-   shows it. Write every word of the film in the language the person writes
-   in, and name that language in the plan: each line is then spoken by a voice
-   native to it. Write the plan once, as below, then quote every part in one
-   call:
+1. **Understand the task.** Work from the request and the actual App.
+   Ask in the person's language only when a missing decision matters.
+2. **Estimate the chosen edit.** This example uses narration timed to a
+   recording. Use the parts that fit. With a spoken walkthrough, read the
+   lines aloud for clarity and pace. Put the name of a control near its
+   action when that helps a learner. Check language, pronunciation and
+   voice continuity. This example quotes the elements together.
 
    ```js
    const plan = {
@@ -190,24 +180,15 @@ it a second time. The sections after this one hold the detail for each step.
    When no speech model can run, say the film will have captions only in
    the price question. Leave out unpriced music.
 
-3. **Ask about music, with the prices.** Ask “With music?” and say in the same
-   question that the prices cover voice, music and putting the video together,
-   and that the chat is charged as usual. The choices are “With music, about N
-   credits”, “Without music, about M credits” and “Not now”, with the two
-   numbers the quote call returned. Music is usually the largest part, so never
-   fold it into one price.
-   When no music can be quoted, ask “Make the video? It will have no music.
-   The price covers making the video; the chat is charged as usual.” with the
-   choices “Yes, about M credits” and “Not now”. Renders cost credits whatever
-   the film holds, so this question is never skipped. The choices carry the prices: write no plan, no prices and no sums before a question. A priced choice is the go-ahead for that
-   amount: do not ask again. An answer given for an earlier film does not
-   count for this one.
-4. **Make it: voice first, then the recording, then the film.** One call does
-   all three, in the order that keeps the words with the picture. Each line
-   gets its own voice clip, and the clip's length paces its scene: the
-   recording calls `say` where the line belongs, the scene waits for the line,
-   and the film plays the clip at that mark. Copy the call whole, fill in the
-   top and write `recording` for this App; leave the rest as it is. It ends
+3. **Get approval.** Follow the priced videoPlan contract in
+   `app-campaign.md`. Quote optional elements separately when offering
+   choices. Leave out unavailable options. Explain the scope of the
+   estimate and wait for a paid selection. Keep previous approvals scoped
+   to the work and price the person accepted.
+4. **One technique for a narrated walkthrough.** Here each cue is timed
+   to the recorded action. The example uses separate clips for precision.
+   For connected speech a complete read can give more natural phrasing.
+   Adapt the recording and the edit to the actual task. This example ends
    as soon as the film is started and never waits for it, so it fits in one
    call:
 
@@ -490,13 +471,8 @@ Explain the quoted credits and the maximum render hold, which settles against
 actual compute. Do not equate video duration with render time, promise a fixed
 render speed or hard-code a price. Stay inside the authorized budget; available
 credits are not permission to spend more. When the person asks for a video of
-their App, ask the two short questions of the route above, one at a time: the
-kind first, with no price, then “With music?” with both prices in its choices,
-both in the language the person writes in.
-Skip a question the person already answered. Accepting a priced choice supplies
-the video decision; do not ask for the same decision again. The page shows how
-the film stands from your recording and render calls, so report nothing about
-that; end with the finished film.
+their App, use the priced proposal for the chosen scope. Reuse a valid
+approval without repeating questions. End with the completed material.
 
 ## Record actual interactions once
 

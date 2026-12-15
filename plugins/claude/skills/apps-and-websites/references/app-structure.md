@@ -17,7 +17,7 @@ Use a full-stack Cloudflare app rooted at `/app`:
 /app/src/data/...          # authored catalogues, content and other growing data
 /app/src/lib/...           # browser/server helpers
 /app/tests/...             # saved behavioral tests for meaningful App behavior
-/app/public/index.html     # minimal static HTML shell only
+/app/public/index.html     # public home page or client shell
 /app/public/icon.svg       # the App's icon, named in firecloud.json "icon"
 /app/public/images/...     # images, robots.txt, fonts, etc.
 ```
@@ -41,14 +41,57 @@ routes to the Worker before asset resolution, serves remaining
   JavaScript files in `public`. The only script in `public/index.html` should
   normally be `<script type="module" src="/client.js"></script>`, which points
   to the generated bundle from `/app/src/client.tsx`.
-- If an app has visible/interactable UI, create `/app/src/client.tsx` and render
+- For interactive UI, create `/app/src/client.tsx` and render
   real JSX/TSX components. Use `.tsx` for UI components.
 - Do not build user-facing UI as HTML strings/template literals in `.ts` files
   (`root.innerHTML = ...`, `renderApp()` returning HTML markup, large
   `Response("<html>")`, etc.). String-built HTML is allowed only for tiny
   machine/status responses that are explicitly not the app UI.
-- Keep `/app/public/index.html` as a minimal shell: metadata, linked CSS if used,
+- For a client-rendered App keep `/app/public/index.html` as a minimal shell with metadata, linked CSS if used,
   `<div id="root"></div>`, and the `/client.js` module script.
+
+## Public pages, search and link previews
+
+For a public site with known pages, put complete documents in
+`public/index.html`, `public/visit.html` (served at `/visit`) and, for a
+directory URL, `public/hours/index.html` (served at `/hours/`). Choose one
+spelling per page. Set these two asset options together in `firecloud.json`.
+Keep existing Worker-first routes, including API, sign-in and agent endpoints.
+
+```json
+{
+  "assets": {
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*", "/_firecloud/agents/*"]
+  }
+}
+```
+
+Use the site's language, a distinct title and description, a meaningful
+heading, real body copy and ordinary links like `<a href="/visit">Visit</a>`.
+Link CSS from the head. Mount interactive TSX in a separate element. Keep the
+main content readable with scripts disabled. Check the initialized client
+still has its mount point on every page that loads it.
+
+For changing public data, reserve the route in `assets.run_worker_first`
+and return HTML from the Worker using server-rendered components. Return
+404 for missing records and unknown URLs, including from the server fallback.
+Keep private areas behind authentication. Send `Cache-Control: private, no-store`
+and `X-Robots-Tag: noindex` on account, receipt and other personal HTML.
+Never put those pages, access tokens or preview URLs in static files, social
+cards or sitemaps. Only include public canonical URLs in a sitemap.
+
+On a published host Firecloud fills missing canonical and social tags. For a
+specific cover, include a public `og:image` with alternative text. Use a
+stable, token-free canonical for public query-driven resources. Check the
+initial HTML and status with both `Accept: text/html` and `Accept: */*`,
+then follow links and test a missing URL. Report what was checked in preview
+separately from publication. Never publish merely to perform this check.
+
+Keep SPA fallback for client-only routes. A wildcard fetch there may reach
+the Worker while an HTML navigation gets the shell. Avoid using that shell
+as a public page's only content.
 
 ## Server routes and asset fallback
 
@@ -82,7 +125,7 @@ fall through to the Worker for non-navigation requests.
 
 ## React client and HTML shell
 
-For user-facing apps and websites, create a TSX client entry by default. Do not
+For client-rendered Apps, create a TSX client entry by default. Do not
 build interactive or visual UIs by concatenating HTML strings anywhere (`server.ts`,
 `client.ts`, `app.ts`, helpers, or public JS). Put the UI in small React
 components and keep server code focused on API/routes.

@@ -1,34 +1,24 @@
 ---
 name: "app-instructional-video"
-description: "Teach one real App task in a narrated video: capture the actual steps and successful result, synchronize explanations and captions, and render an editable private MP4."
+description: "Teach a real App task with verifiable steps, clear timing and a private playable result."
 ---
 
 # Teach a task in an App
 
-Show how a person completes one useful task, from its starting screen to a
-verified result. Read `video-production` → `references/app-video.md` for the
-shared capture, price, rendering, recovery and delivery workflow.
+Find out what the learner should be able to do. Infer their starting point
+from the request. Ask when an unknown prerequisite changes the lesson.
+Use ordinary demonstration data. Show the real controls in enough context
+to find them and verify the outcome. Let a learner see each change before
+attention moves elsewhere. Adapt pacing and explanations to their knowledge.
 
-Infer a useful first task from the App and request; ask only if the task choice
-would materially change the film. State prerequisites, then plan a short sequence
-of actions and expected results. Use a demonstration account and ordinary data,
-with assertions that the result really happened. Show the controls people will
-actually use, including enough context to find them. Explain one step at a time.
+Use `video-production` → `references/app-campaign.md` for scope, approval
+and delivery. See `references/app-video.md` for recording tools and an
+optional narrated walkthrough. `references/creative-direction.md` offers help
+with visual clarity, writing, sound and editing. Choose the approach that
+makes the task easiest to follow, including a silent demonstration if useful.
 
-Write narration in plain language, in the language the person writes in, with
-short matching captions. Keep one narrator. Give the film a clean recording
-and the director timeline: it frames each control as it is pressed. Press each
-control as the word naming it is heard. Let the viewer
-see the result before starting the next step. Use continuous recordings
-of the actual interactions, including visible mouse movement, clicks, typing,
-scrolling and UI animation. Retain the recording and synchronized interaction
-timeline. Add callouts where those actions justify them; screenshots can support
-a scene but cannot replace a recorded walkthrough.
-
-Give the scenes, their lines and the music to the ready film of
-`references/app-video.md`; there is no film code to write. Write a film of your
-own only when teaching the task needs something the ready film cannot show,
-such as a diagram or another layout. Keep text readable on a phone and background music low enough that speech
-is clear. Verify the final task result, playback, spoken steps and captions; a
-successful render alone does not establish instructional accuracy. Deliver one
-film and state any unverified behavior or audio-inspection limitation.
+Preserve the real interaction and its timing. Use touch for a phone, or smooth
+pointer motion for a desktop. If explaining a control aloud, time the action
+to the relevant words. Verify any narration and captions against what happens
+on screen. Check legibility, playback and the final state, and disclose any
+unverified part when delivering the private video.

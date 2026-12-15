@@ -29,11 +29,11 @@ into the App. Then build the rest and preview again.
 ## Start or change the App
 
 For a new React/Worker App, call `initialize_app` first, without listing or
-reading `/app`. It creates build files, responsive styles, a minimal Worker,
-CSS types and a light/dark theme bootstrap. Supply `title` for the browser title;
+reading `/app`. It creates build files, the page, an empty `src/App.tsx`, CSS types and a
+light/dark theme bootstrap; no Worker until you add `src/server.ts`. Supply `title` for the browser title;
 optional `component` is a complete default-export React module for `src/App.tsx`
 importing only `react`, `react-dom` or `./styles.css` (no other module exists yet).
-Optional `styles` appends CSS; omitting `component` gives Hello, world! Use the
+Optional `styles` appends CSS; omitting `component` gives an empty page. Use the
 structured input, not an `execute` script. External Platform MCP also takes
 `appHandle` and `expectedWorkspaceFingerprint` from `get_app_workspace_state`.
 
@@ -47,7 +47,10 @@ keep it focused on composing the page: put substantial components, sections and
 routes in their own modules, and separate growing data and business logic into
 `src/data` and `src/lib`. Small cohesive components or helpers may share a file;
 split by responsibility, not an arbitrary line count. See `references/app-structure.md`.
-`public/index.html` is the shell. `src/client.tsx` owns
+For a public website, landing page or shareable article, first read the
+public pages section of `references/app-structure.md`. Serve the page's words,
+links and metadata in the initial HTML. Keep private and transactional URLs
+out of search and previews. For a client-rendered App, `public/index.html` is the shell. `src/client.tsx` owns
 `window.__firecloudSetTheme`; there is no theme module or hook to import. Inherit
 `var(--app-background)` and `var(--app-foreground)` and keep both themes readable,
 phone first.

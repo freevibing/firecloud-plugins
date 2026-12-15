@@ -1,6 +1,6 @@
 {
   "name": "firecloud",
-  "version": "0.1.0+363e10500c2d",
+  "version": "0.1.0+1833b4a84f38",
   "description": "Build and run Firecloud apps, flows and agents from Claude: Firecloud's skills, orchestrator and platform tools. Sign in with your Firecloud account on first use.",
   "author": {
     "name": "Firecloud",

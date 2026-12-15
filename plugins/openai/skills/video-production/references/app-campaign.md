@@ -4,70 +4,43 @@ Use this for ads, vertical video, press kits and revisions. Keep the App agent
 responsible for facts, permission, spending and delivery. Use the managed media
 operations directly. Never publish or buy an ad as part of making a kit.
 
-## Decide what to make
+## Understand the commission
 
-Use the App and the person's request to identify the audience, the one action
-that matters, and where the film will play. Ask only for missing decisions.
-A presentation shows the benefit. A tutorial shows the exact action and its
-settled result. An ad needs a human reason to care. Offer a product-only edit
-when someone wants to avoid generated footage. For a kit, propose distinct
-edits for each destination. Let the person pick a subset.
+Use the business, actual App, audience, channel and the owner's words to
+decide what this work should achieve. Find the value that needs to come
+through and the most fitting way to express it. The form is yours to choose.
+For a broad brief, make a creative decision. Respect “surprise me”. A short
+question makes sense if a missing fact would change your approach and the
+App or conversation cannot answer it. Avoid asking the owner to direct
+the work they have just delegated.
 
-Keep the plan in this conversation. Record the checked App revision, demo actor,
-product facts, title, destination, aspect, seconds, spoken script, three visual
-beats, planned captures and existing private media references for each edit.
-Use the person's language. Quote only missing work with price_plan, including
-each generation and render. Show the scope, total and exclusions before any
-paid work. A revision request, a skipped question or a prior quote for a
-different edit grants no additional spend. Keep the approved ceiling and the
-remaining allowance with the plan.
+See `creative-direction.md` for optional help with audience insight, visual
+ideas, dialogue, performance, sound, product evidence, cutting and review.
+No particular tone, narrative, asset type or production method is assumed.
 
-## Find an idea worth watching
+## Agree on scope
 
-For a broad social brief, invent three different hooks privately. Discard any
-that work unchanged for a competitor. Pick the most recognisable small human
-problem the actual App can solve. Open on evidence of that problem in motion.
-Give the audience a turn they would tell a friend about. Put the real action
-at that turning point and earn the invitation with a reaction. A beautiful
-location, an unoccupied room and a generic slogan rarely make a story.
+Keep approved facts, relevant App revision, destination, creative intent,
+deliverables, timing, private source handles, prices and progress together.
+Describe a kit in terms of the material the owner can actually use. Reuse
+assets across edits. Check claims against evidence. Never invent testimonials,
+offers, capabilities or results. Only show a real interface when representing
+the product. Keep sample data safe. Preserve existing cuts.
 
-A campaign can share one hero, cover, timed captions and post copy. Offer
-different edits for different placements. Give each a reason to exist.
-Avoid invented testimonials, discounts, promises and fabricated App details.
-For an actor write a fictional scene. Direct a specific action, expression,
-eyeline and natural light in one location. Write dialogue someone would
-actually say to another person, with subtext. Read it aloud. Cut words until
-there is time to breathe, react and see what changed. Reserve the bottom
-third for the final brand invitation. Let post copy add a fresh detail.
+Use the person's language. Quote missing work with price_plan, including
+each paid step. Show scope, total and exclusions before production. Feedback,
+a skipped question or an approval for a different edit grants no additional
+spend. Keep the approved ceiling and remaining allowance with the plan.
+Review exported media at its intended size with and without sound, including
+any speech, text, product state, timing and ending. Verify which media the
+reviewer actually received. Disclose any inspection you could not perform.
+Return completed work even if a different deliverable remains blocked.
 
-## Direct the edit
-
-- Write the lines together. Give the speaker a reason to say them. For an ad,
-  let the picture supply the product detail while the performance carries the
-  story. Avoid speaking the headline, instructions or buttons aloud. Keep
-  accessibility subtitles separate. For teaching, naming a button is useful.
-- Audition a whole read or a synchronized on-camera performance. Preserve the
-  breath and pause around the action. If delivery fails, reconsider the whole
-  take. Keep the same audio running through visual cutaways. Avoid incidental
-  music in generated shots. Use one continuous score with a musical ending.
-- Capture the actual App with safe sample data. Generated footage supplies the
-  surroundings and people. Never rely on it for the UI, brand spelling, prices
-  or claims. Frame one phone action at readable size, hold the confirmed state
-  and leave space for player controls. Use a pointer only on desktop.
-- Save operation IDs, timings, private handles, costs and approved copy as you
-  go. On an interrupted wait poll the same job. Reuse successful assets across
-  edits. If a single shot fails or changes, replace only that shot and render
-  only affected cuts. Keep the last complete film available.
-- Inspect the exported frames at phone size and check the soundtrack, lip sync,
-  transitions, tap timing, captions and legibility. Check the story muted too.
-  State any inspection you could not perform. Deliver successful edits even if
-  one is still blocked. Never report an unfinished film as ready.
-
-## Assemble the actual cuts
+## Approval card and pricing
 
 Use `ask_question` with the optional `videoPlan` on a priced proposal. Supply
 `title`, `format` (destination, aspect and duration), `script` (omit for silence)
-and `shots` (three short descriptions). Put the paid choices first and supply
+and `shots` (a concise visual summary, grouping material as useful). Put the paid choices first and supply
 `videoPlan.mediaCredits` as an array of their numeric totals, one per paid
 choice in order. The buttons add those prices automatically. Keep the option
 names free of prices. For a single talking take put that option first, set
@@ -76,16 +49,23 @@ directions in shots. A written change needs a new priced choice. State that norm
 different idea needs a revised plan and quote. Keep the decline choice last.
 For a silent product-only spot skip model discovery. Use the existing App.
 Do not rebuild it, deploy it or update its preview. Price before capturing.
-For each edit set `width`, `height` and `seconds` to the planned output.
-Set `hasPerformance` for a continuous performance. For it match the native
-footage resolution and use 24 fps. The generated duration is the ENTIRE edit.
-Allow 240 seconds of render time for decoding and mixing the performance,
-both here and when rendering. Never increase a hold to retry without approval. This
+
+## Optional render estimate example
+
+For this example set `width`, `height` and `seconds` to the planned output.
+Set `hasPerformance` for a continuous performance. Here the source is 24 fps and plays throughout. Its duration includes any
+cutaway. Match actual resolution, timebase and frame count for your edit.
+Decoding video can dominate even a short, silent edit. Budget at least 240
+render seconds for a spot, more for complex edits. Quote and render with the
+same output dimensions and time limit. Actual compute settles within that
+hold. Never increase a hold to retry without approval. This
 source sizes the compute hold before there are any clips. Never render the
 placeholder. Include any missing generated assets as additional steps, using
 the actual model, inputs and duration from discovery.
 
 ```js
+const fps = hasPerformance ? 24 : 30;
+const durationInFrames = Math.ceil(seconds * fps);
 const quote = await mcp.platform_price_plan({
   steps: [
     {
@@ -95,9 +75,12 @@ const quote = await mcp.platform_price_plan({
         idempotencyKey: "quote-film",
         source: "export default () => null;",
         resolution: { width, height },
-        fps: hasPerformance ? 24 : 30,
-        durationInFrames: Math.ceil(seconds * (hasPerformance ? 24 : 30)),
-        maxRenderSeconds: hasPerformance ? 240 : Math.ceil(seconds * 1.5 + 60),
+        fps,
+        durationInFrames,
+        maxRenderSeconds: Math.max(
+          240,
+          Math.ceil((durationInFrames / fps) * 1.5 + 60),
+        ),
       },
     },
   ],
@@ -107,6 +90,8 @@ return quote;
 
 Use `total.highCredits ?? total.credits` only when every planned step is priced. When a requested
 component cannot be priced, offer a priced scope that leaves it out.
+
+## Optional capture of a stationary phone card
 
 Call `mcp.platform_record_app_video` inside execute with the checked workspace
 fingerprint as in `app-video.md`. For portrait use a viewport of 390 × 844,
@@ -147,18 +132,14 @@ return { operationId, status: op.status, take: op.result?.recordings?.[0] };
 
 Use a desktop recording for a wide tutorial. Avoid stretching one to fit both.
 
-For an on-camera ad, plan one continuous take of the chosen length (usually
-10–15 seconds), including the seconds under the App insert. Choose a runnable
-video model supporting the aspect, duration and native audio. Use the same
-arguments for pricing and generation: model, prompt, aspectRatio, duration,
-generateAudio:true and any required resolution. Give it the exact dialogue
-word for word in one quoted block with timing, room tone and a quiet tail.
-Keep everything about the product insert out of the generation prompt.
-Show the face and the back of any device throughout. Place the camera where
-it can see the performance during the return. Leave a pause for the insert. Ask for a single uncut shot
-with no captions, text, graphics, screen or fake UI. If the story wants a
-score, direct one subtle bed with a resolution in that take. Otherwise use
-production sound. Never layer another score or duplicate the voice.
+## Managing approved jobs
+
+Use the same model and supported inputs you priced, including any authorized
+references. With an approved onCamera script, set generateAudio:true and
+include the exact spoken words together in the prompt. Protect the UI from
+fabrication. A cropped device, an offscreen interaction, a real recording
+or a verified screen replacement can suit different shots. Never present
+generated controls as the working App.
 
 Start one paid job at a time. Save the returned aiJob.id immediately. Poll
 get_ai_generation_job with jobId and agentName. If the handle is lost,
@@ -167,6 +148,18 @@ the available balance even while a job is still running. Never replace it
 because an unrelated step failed. A non-retryable error ends that step.
 If optional music fails, preserve native sound and disclose the omission.
 For a required failure stop and report the blocker. Never loop on it.
+
+## Keeping sound from a clip
+
+Ready film scene clips play muted, including when there is only one.
+For a continuous soundtrack, use `film.performance: { source, seconds }`
+with the actual video or audio URL and duration, even when the picture
+comes from the same video. No cutaway is needed. For distinct sounds on
+a custom timeline you can place audio in your own composition. Keep a
+deliberately silent edit silent. Inspect the resulting audio, since a
+container can include an audio track whose samples are all silent.
+
+## Optional continuous performance with a real cutaway
 
 The example below uses one approved talking video and a real App cutaway.
 Use the video's managed url and full duration. Choose insertAt in seconds
@@ -186,7 +179,10 @@ const started = await mcp.platform_render_video({
   action: "render_video",
   idempotencyKey: renderKey,
   fps: 24,
-  maxRenderSeconds: 240,
+  maxRenderSeconds: Math.max(
+    240,
+    Math.ceil((Math.ceil(duration * 24) / 24) * 1.5 + 60),
+  ),
   resolution: { width, height },
   film: {
     spot: true,
