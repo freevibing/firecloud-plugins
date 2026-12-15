@@ -115,19 +115,13 @@ Never call Sightengine directly. Use `MEDIA_SERVICE` from a server route and for
 ### Images
 
 ```ts
-const response = await env.MEDIA_SERVICE.fetch(
-  "https://media.internal/v1/moderation/check",
+const result = await env.MEDIA_SERVICE.moderate(
   {
-    method: "POST",
-    headers: managedServiceHeaders(request, {
-      "Content-Type": "application/json",
-    }),
-    body: JSON.stringify({
-      type: "image",
-      dataUrl: imageDataUrl,
-      models: ["nudity-2.1", "weapon", "gore-2.0", "offensive"],
-    }),
+    type: "image",
+    dataUrl: imageDataUrl,
+    models: ["nudity-2.1", "weapon", "gore-2.0", "offensive"],
   },
+  request,
 );
 ```
 
@@ -136,21 +130,15 @@ const response = await env.MEDIA_SERVICE.fetch(
 For recorded/uploaded video, browser-sample frames uniformly across duration with `<video>` + canvas. Ask the owner how many frames; default to 4.
 
 ```ts
-const response = await env.MEDIA_SERVICE.fetch(
-  "https://media.internal/v1/moderation/check",
+const result = await env.MEDIA_SERVICE.moderate(
   {
-    method: "POST",
-    headers: managedServiceHeaders(request, {
-      "Content-Type": "application/json",
-    }),
-    body: JSON.stringify({
-      type: "video",
-      moderationMode: "sampled_frames",
-      frameSampleCount: 4,
-      frames,
-      models: ["nudity-2.1", "weapon", "gore-2.0", "offensive"],
-    }),
+    type: "video",
+    moderationMode: "sampled_frames",
+    frameSampleCount: 4,
+    frames,
+    models: ["nudity-2.1", "weapon", "gore-2.0", "offensive"],
   },
+  request,
 );
 ```
 
@@ -193,6 +181,8 @@ moderation_checked_at = now
 ```
 
 ## Upload route skeleton
+
+This route also reads the decision on HTTP failures. Keep the raw response for that case.
 
 ```ts
 async function createMedia(request: Request, env: Env) {

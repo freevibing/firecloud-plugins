@@ -18,6 +18,11 @@ server sends one with. They are tested: they type-check, pass the App guards,
 and each way the offer shows is exercised against the platform's own
 addresses. Once placed they are the App's own files.
 
+When calling the binding directly in a new Worker, type it as `Notifications`
+from `./firecloud-services` and use `await env.NOTIFICATIONS.send(notification)`.
+The supplied `notify` helper also works on earlier hosts and turns service
+errors into a result. Use only one of these paths for a given notification.
+
 ## Which Apps send them
 
 Send one when something happens while the person is away that they would want

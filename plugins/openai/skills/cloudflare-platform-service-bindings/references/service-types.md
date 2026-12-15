@@ -1,0 +1,115 @@
+# Managed binding types
+
+For an older starter, save the following declarations in `src/firecloud-services.d.ts`.
+Use a type-only import from `./firecloud-services` in the Worker. Declare only
+the bindings the App uses in its Env and manifest. A type cannot grant access.
+
+<!-- managed-service-types:start -->
+
+<!-- prettier-ignore -->
+```ts
+// Worker bindings. Import the types you need into your own Env.
+export type Caller = Request | { handle: string } | "app";
+export interface FirecloudServiceError extends Error {
+  name: "FirecloudServiceError";
+  code?: string;
+  status: number;
+  body: unknown;
+  retryAfter: string | null;
+  response: Response;
+}
+
+type Data = Record<string, unknown>;
+type Page = { cursor?: string | null; limit?: number };
+type Group = { group?: string };
+type Metadata = Record<string, string | boolean | number>;
+export type KnowledgeItem = {
+  id: string;
+  name: string | null;
+  status: "queued" | "running" | "completed" | "error";
+  chunks_count: number | null;
+  metadata?: Data;
+};
+export type KnowledgeChunk = { text: string; score: number; item: { name: string | null; key: string } };
+export type KnowledgeQuery = ({ query: string } | { messages: Data[] }) & {
+  metadataEquals?: Metadata;
+  ai_search_options?: { retrieval?: { max_num_results?: number; [key: string]: unknown } };
+};
+export type Knowledge = Fetcher & {
+  query(input: KnowledgeQuery, caller: Caller, options?: Group): Promise<{ chunks: KnowledgeChunk[] }>;
+  ingest(input: { name: string; content: string; documentId?: string; metadata?: Metadata }, caller: Caller, options?: Group): Promise<{ item: KnowledgeItem }>;
+  listItems(page: Page, caller: Caller, options?: Group): Promise<{ items: KnowledgeItem[]; cursor: string | null }>;
+  getItem(id: string, caller: Caller, options?: Group): Promise<{ item: KnowledgeItem }>;
+  deleteItem(id: string, caller: Caller, options?: Group): Promise<{ deleted: boolean; id?: string; itemId?: string }>;
+  stats(caller: Caller, options?: Group): Promise<{ stats: Data }>;
+  deleteGroup(group: string, caller: Caller): Promise<{ deleted: boolean; deletedDocuments: number }>;
+};
+
+type Operation<Input, Output = Data, Actor = Caller> = (input: Input, caller: Actor) => Promise<Output>;
+type TextInput = ({ prompt: string } | { messages: Data[] }) & Data & { model?: string; stream?: false; maxOutputTokens?: number };
+export type ManagedAI = Fetcher & {
+  models: Operation<string | undefined, Data & { models: Data[] }>;
+  text: Operation<TextInput, Data & { text: string; finishReason?: string | null }>;
+  decide: Operation<Data & { questions: Data }>;
+  getDecision: Operation<string>;
+};
+export type Assistant = Fetcher & {
+  thinkStep: Operation<Data>;
+  startRun: Operation<Data & { runId: string; prompt: string }, { run: Data; created: boolean }>;
+  getRun: Operation<string, { run: Data }>;
+  stopRun: Operation<string>;
+};
+export type Flow = Fetcher & {
+  start: Operation<{ idempotencyKey: string; input: Data }>;
+  status: Operation<string>;
+  cancel: Operation<string>;
+};
+export type AppEvents = Fetcher & {
+  emit(event: { eventName: string; externalEventId: string; payload: Data; subject?: string; correlationKey?: string }): Promise<Data>;
+};
+export type Notifications = Fetcher & {
+  send(message: { to: string; title: string; body?: string; url?: string; badge?: number; tag?: string }): Promise<{ status: "sent" | "nobody_to_reach" | "failed"; sent: number; error?: string }>;
+};
+type Scope = { scope: "app" | "personal" };
+export type Documents = Fetcher & {
+  inspect: Operation<Scope & { path: string; sourceScope?: Scope["scope"] }, { ok: true; inspection: Data }>;
+  view: Operation<Scope & { path: string; page: number; sourceScope?: Scope["scope"]; fields?: string[] }, { ok: true; view: Data }>;
+  generate: Operation<Scope & { request: Data & { idempotencyKey: string; documents: Data[] } }, { ok: true; job: Data }>;
+  list: Operation<Scope>;
+} & Record<"get" | "retry" | "cancel" | "delete", Operation<Scope & { jobId: string }>>;
+type FileCall<Input, Output> = Operation<Input, Output, Exclude<Caller, "app">>;
+type Path = { path: string };
+type Move = { from: string; to: string };
+export type UserFiles = Fetcher & {
+  readFile: FileCall<Path, string | null>;
+  writeFile: FileCall<Path & { content: string; mimeType?: string }, null>;
+  appendFile: FileCall<Path & { content: string; mimeType?: string }, null>;
+  exists: FileCall<Path, boolean>;
+  stat: FileCall<Path, Data | null>;
+  lstat: FileCall<Path, Data | null>;
+  mkdir: FileCall<Path & { recursive?: boolean }, null>;
+  readDir: FileCall<{ dir: string; limit?: number; offset?: number }, Data[]>;
+  glob: FileCall<{ pattern: string }, Data[]>;
+  rm: FileCall<Path & { recursive?: boolean; force?: boolean }, null>;
+  cp: FileCall<Move & { recursive?: boolean }, null>;
+  mv: FileCall<Move, null>;
+  usage: FileCall<Record<string, never>, { bytesUsed: number; quotaBytes: number; maxFileBytes: number }>;
+  purge: FileCall<Record<string, never>, null>;
+};
+type RepositoryCall<Input, Output = Data> = (repository: string, input: Input, caller: Caller) => Promise<Output>;
+export type VersionedContent = Fetcher & {
+  listRepositories: Operation<Page>;
+  save: RepositoryCall<{ draft: string; message: string; changes: Data[]; expectedHead?: string; operationId?: string }, { commit: string; draftId: string }>;
+  propose: RepositoryCall<{ draft: string }, { candidate: { candidateId: string } }>;
+  decide: RepositoryCall<{ candidate: string; decision: "approved" | "rejected"; note?: string }>;
+  accept: RepositoryCall<{ candidate: string; operationId?: string }, { commit: string }>;
+} & Record<"create" | "restore" | "tree" | "file" | "history" | "compare" | "events" | "candidates" | "drafts" | "operations" | "reconcile", RepositoryCall<Data>>;
+export type Semantic = Fetcher & { models: Operation<"embeddings" | "rerank">; embeddings: Operation<Data>; rerank: Operation<Data> };
+export type MediaService = Fetcher & {
+  actions(caller: Caller): Promise<{ actions: Data[] }>;
+  compose: Operation<Data>;
+  moderate: Operation<Data>;
+};
+```
+
+<!-- managed-service-types:end -->

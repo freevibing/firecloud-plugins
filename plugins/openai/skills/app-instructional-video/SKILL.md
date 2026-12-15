@@ -17,8 +17,8 @@ actually use, including enough context to find them. Explain one step at a time.
 
 Write narration in plain language, in the language the person writes in, with
 short matching captions. Keep one narrator. Give the film a clean recording
-and the director timeline. Frame the control in context, move there while the
-person hears its name and cue the press to the measured line. Let the viewer
+and the director timeline: it frames each control as it is pressed. Press each
+control as the word naming it is heard. Let the viewer
 see the result before starting the next step. Use continuous recordings
 of the actual interactions, including visible mouse movement, clicks, typing,
 scrolling and UI animation. Retain the recording and synchronized interaction

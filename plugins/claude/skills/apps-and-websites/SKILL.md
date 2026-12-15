@@ -117,10 +117,10 @@ checks actually passed and material limitations. Publish only when authorized.
 Once an App's build passes its checks, the page offers a short film of it beside
 your reply. Do not offer one yourself and do not mention it in your closing
 message. When the person asks for one, by pressing that offer or in their own
-words, load `video-production` → `references/app-video.md` and follow the
-route it opens with: ask the kind, quote the media once, ask whether they want
-music with both prices, and make the film only after they choose. Preview
-success never authorizes paid video work by itself.
+words, use `video-production`. For an ad, vertical cut, press kit or revision,
+read `references/app-campaign.md`. For a standard presentation or tutorial,
+read `references/app-video.md`. Confirm the goal, show the plan and quote
+the media before making it. Preview success never authorizes spending.
 
 ## Read details only when needed
 

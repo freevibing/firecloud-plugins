@@ -238,26 +238,11 @@ type AppEventBody = {
 };
 
 interface Env {
-  APP_EVENTS: Fetcher;
-  APP_EVENTS_CONFIG: string;
+  APP_EVENTS: import("./firecloud-services").AppEvents;
 }
 
 async function emitAppEvent(env: Env, body: AppEventBody) {
-  const response = await env.APP_EVENTS.fetch(
-    "https://app-events.firecloud.internal/v1/events/emit",
-    {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "X-Firecloud-App-Events-Config": env.APP_EVENTS_CONFIG,
-      },
-      body: JSON.stringify(body),
-    },
-  );
-  if (!response.ok) {
-    console.warn("Firecloud app event emission failed", await response.text());
-  }
-  return response;
+  return env.APP_EVENTS.emit(body);
 }
 ```
 

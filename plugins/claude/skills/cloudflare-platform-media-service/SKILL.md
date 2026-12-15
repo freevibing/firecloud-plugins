@@ -14,8 +14,10 @@ Use this for platform-run composition, transcription, muxing, caption burn-in, i
 ```
 
 ```ts
+import type { MediaService } from "./firecloud-services";
+
 export interface Env {
-  MEDIA_SERVICE: Fetcher;
+  MEDIA_SERVICE: MediaService;
 }
 ```
 
@@ -45,18 +47,14 @@ in `cloudflare-platform-content-moderation`. Load it before implementing any
 user-content moderation path; keep this service file focused on the service
 boundary and action catalog.
 
+Prefer `compose(input, request)` for JSON compositions and `moderate(input, request)` for authorized JSON moderation. Keep fetch for file bytes.
+
 Action catalog pattern:
 
 ```ts
-async function loadMediaActions(env: Env) {
-  const response = await env.MEDIA_SERVICE.fetch(
-    "https://media.internal/v1/media/actions",
-  );
-  if (!response.ok) return [];
-  const data = (await response.json()) as {
-    actions?: Array<{ id: string; status?: string }>;
-  };
-  return data.actions ?? [];
+async function loadMediaActions(env: Env, request: Request) {
+  const { actions } = await env.MEDIA_SERVICE.actions(request);
+  return actions;
 }
 ```
 

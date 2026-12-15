@@ -5,7 +5,7 @@ description: "Generated-app Knowledge Index contract for ingest, search, grounde
 
 # Knowledge Index Service
 
-Use this for managed document ingestion, indexing, retrieval, or grounded chat. Load `cloudflare-platform-managed-service-auth`; examples assume its `managedServiceHeaders` helper.
+Use this for managed document ingestion, indexing, retrieval, or grounded chat. Load `cloudflare-platform-managed-service-auth`; use its `managedServiceHeaders` helper for raw fetch calls.
 
 ## Binding
 
@@ -19,8 +19,11 @@ Use this for managed document ingestion, indexing, retrieval, or grounded chat. 
 ```
 
 ```ts
+import type { Knowledge } from "./firecloud-services";
+
 export interface Env {
-  KNOWLEDGE: Fetcher;
+  KNOWLEDGE: Knowledge;
+  // Only needed by the raw fetch examples below.
   KNOWLEDGE_CONFIG: string;
   KNOWLEDGE_RESOURCE_ID: string;
 }
@@ -65,23 +68,23 @@ with no person present (a Durable Object alarm, queue consumer or cron),
 `/v1/knowledge/ingest`, `/v1/knowledge/query`, item reads/deletes, jobs and
 stats work with no actor headers at all — running as the App — or with an
 `X-Firecloud-Actor-Handle` obtained via `POST /v1/actor-handle` while a person
-was present (see `cloudflare-platform-managed-service-auth`). Always forward
-the signed binding config without parsing or modifying it:
+was present (see `cloudflare-platform-managed-service-auth`). Use the binding methods first. They attach the signed configuration and
+forward the caller. Do not send an actor handle supplied by a browser.
 
 ```ts
-const headers = managedServiceHeaders(request, {
-  "Content-Type": "application/json",
-  "X-Firecloud-Knowledge-Config": env.KNOWLEDGE_CONFIG,
-});
-const response = await env.KNOWLEDGE.fetch(
-  "https://knowledge.internal/v1/knowledge/query",
-  {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ query: "What is the retention policy?" }),
-  },
-);
+const { item } = await env.KNOWLEDGE.ingest({ name, content }, request);
+const { items, cursor } = await env.KNOWLEDGE.listItems({ limit: 50 }, request);
+const current = await env.KNOWLEDGE.getItem(item.id, request);
+const { chunks } = await env.KNOWLEDGE.query({ query }, request);
 ```
+
+Use `stats(request)` and `deleteItem(id, request)` with the appropriate grants.
+Check the item status before relying on its passages. Use `"app"` or
+`{ handle }` in place of the Request for authorized background work. On
+failure preserve `error.response` as described in
+`cloudflare-platform-service-bindings`. For raw fetch calls forward the signed
+binding config unchanged in `X-Firecloud-Knowledge-Config`. Own servers support
+search and ingestion. Grounded chat and source jobs are hosted operations.
 
 ## How many passages a search returns
 
@@ -91,10 +94,13 @@ is left out, at most 50. A single query may ask for fewer with
 lowered to `maxResults`, on fire.cloud and on a person's own server alike.
 
 ```ts
-body: JSON.stringify({
-  query,
-  ai_search_options: { retrieval: { max_num_results: limit } },
-}),
+await env.KNOWLEDGE.query(
+  {
+    query,
+    ai_search_options: { retrieval: { max_num_results: limit } },
+  },
+  request,
+);
 ```
 
 How many passages a question needs varies, so let the assistant choose each
@@ -145,28 +151,24 @@ Write only declared fields and request boosts under `retrieval` using the same
 application-owned names:
 
 ```ts
-await env.KNOWLEDGE.fetch("https://knowledge.internal/v1/knowledge/ingest", {
-  method: "POST",
-  headers,
-  body: JSON.stringify({
+await env.KNOWLEDGE.ingest(
+  {
     name: "reviewed-article.md",
     content: reviewedArticle,
     metadata: { editorial_rank: 10 },
-  }),
-});
+  },
+  request,
+);
 
-await env.KNOWLEDGE.fetch("https://knowledge.internal/v1/knowledge/query", {
-  method: "POST",
-  headers,
-  body: JSON.stringify({
+await env.KNOWLEDGE.query(
+  {
     query,
     ai_search_options: {
-      retrieval: {
-        boost_by: [{ field: "editorial_rank", direction: "desc" }],
-      },
+      retrieval: { boost_by: [{ field: "editorial_rank", direction: "desc" }] },
     },
-  }),
-});
+  },
+  request,
+);
 ```
 
 The managed service forwards at most three valid boosts and only for custom
@@ -258,7 +260,7 @@ groups.
 }
 ```
 
-Name the group on every call in the `X-Firecloud-Knowledge-Group` header. The
+Pass `{ group: teamId }` on every group call or use the `X-Firecloud-Knowledge-Group` header with fetch. The
 App chooses the id: 1 to 128 letters, digits or `. _ ~ : @ -`. Prefer a short
 opaque id from the App's own records. Derive it on the server, and check that
 the signed-in person belongs to the group before using it. Every other part of
@@ -268,21 +270,12 @@ that names them: Apps sharing a Resource never reach each other's groups, even
 under the same id.
 
 ```ts
-const headers = managedServiceHeaders(request, {
-  "Content-Type": "application/json",
-  "X-Firecloud-Knowledge-Config": env.NOTES_CONFIG,
-  "X-Firecloud-Knowledge-Group": teamId,
+await env.NOTES.ingest({ name: "minutes.md", content }, request, {
+  group: teamId,
 });
-await env.NOTES.fetch("https://knowledge.internal/v1/knowledge/ingest", {
-  method: "POST",
-  headers,
-  body: JSON.stringify({ name: "minutes.md", content }),
-});
-// Remove the group and everything in it.
-await env.NOTES.fetch("https://knowledge.internal/v1/knowledge/group", {
-  method: "DELETE",
-  headers,
-});
+await env.NOTES.query({ query }, request, { group: teamId });
+// Only after authorizing removal of the entire group.
+await env.NOTES.deleteGroup(teamId, request);
 ```
 
 `DELETE /v1/knowledge/group` needs the `delete` grant and answers

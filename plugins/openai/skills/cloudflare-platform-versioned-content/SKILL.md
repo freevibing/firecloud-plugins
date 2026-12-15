@@ -28,8 +28,10 @@ rebuilt, disabled or deleted.
 ```
 
 ```ts
+import type { VersionedContent } from "./firecloud-services";
+
 export interface Env {
-  CONTENT: Fetcher;
+  CONTENT: VersionedContent;
 }
 ```
 
@@ -94,27 +96,34 @@ first attempt's result instead of doing the work twice.
 ## The review flow
 
 ```ts
-const call = (op: string, body: object) =>
-  env.CONTENT.fetch(
-    `https://content/v1/versioned-content/repositories/space-${spaceId}/${op}`,
-    {
-      method: "POST",
-      headers: { ...actorHeaders(request), "content-type": "application/json" },
-      body: JSON.stringify(body),
-    },
-  ).then((r) => r.json());
-
-await call("save", {
-  draft: "intake-42",
-  message: "Take in the March report",
-  changes: [{ path: "pages/march.md", text: markdown }],
-});
-const { candidate } = await call("propose", { draft: "intake-42" });
-await call("decide", {
-  candidate: candidate.candidateId,
-  decision: "approved",
-});
-const accepted = await call("accept", { candidate: candidate.candidateId });
+const repo = `space-${spaceId}`;
+await env.CONTENT.save(
+  repo,
+  {
+    draft: "intake-42",
+    message: "Take in the March report",
+    changes: [{ path: "pages/march.md", text: markdown }],
+  },
+  request,
+);
+const { candidate } = await env.CONTENT.propose(
+  repo,
+  { draft: "intake-42" },
+  request,
+);
+await env.CONTENT.decide(
+  repo,
+  {
+    candidate: candidate.candidateId,
+    decision: "approved",
+  },
+  request,
+);
+const accepted = await env.CONTENT.accept(
+  repo,
+  { candidate: candidate.candidateId },
+  request,
+);
 ```
 
 What to expect:

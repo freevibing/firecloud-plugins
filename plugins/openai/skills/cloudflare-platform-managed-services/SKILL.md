@@ -16,6 +16,14 @@ access.
 
 ## Shared contract
 
+Prefer structured methods on declared bindings. New Apps have type declarations
+in `src/firecloud-services.d.ts`. See `cloudflare-platform-service-bindings` for
+earlier Apps, error handling and HTTP exceptions. Pass the original Request as
+the caller. The method supplies the signed actor fields and binding config.
+For mail use `send` with signed headers, for connectors use `call`, for browser
+text use `markdown`, and for compute use `run`. Follow each service's own
+argument order. Keep HTTP for streams, files, upgrades and forwarding.
+
 - Check `cloudflare-platform-bindings` for current preview/publish
   availability, then declare only the binding the app uses and type it in
   `Env`.

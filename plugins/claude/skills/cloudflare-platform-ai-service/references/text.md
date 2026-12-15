@@ -44,17 +44,8 @@ type AiModel = {
   };
 };
 
-async function loadAiModels(env: Env) {
-  const response = await env.AI_PROXY.fetch("https://ai.internal/v1/models");
-  if (!response.ok)
-    return {
-      defaultDocumentOcrModelRouteId: null,
-      defaultTextModel: null,
-      defaultTextModelRouteId: null,
-      documentOcrModelRouteIds: [],
-      models: [] as AiModel[],
-    };
-  return response.json() as Promise<{
+async function loadAiModels(env: Env, request: Request) {
+  return env.AI_PROXY.models(undefined, request) as Promise<{
     defaultDocumentOcrModelRouteId: string | null;
     models: AiModel[];
     defaultTextModel: string | null;
@@ -152,38 +143,14 @@ async function generateSuggestion(
   prompt: string,
   model: AiModel, // selected from the current GET /v1/models catalog
 ) {
-  const response = await env.AI_PROXY.fetch("https://ai.internal/v1/text", {
-    method: "POST",
-    headers: managedServiceHeaders(request, {
-      "Content-Type": "application/json",
-    }),
-    body: JSON.stringify({
+  const result = await env.AI_PROXY.text(
+    {
       model: model.routeId ?? model.providerQualifiedId ?? model.id,
       prompt,
       maxOutputTokens: suggestionOutputBudget(model),
-    }),
-  });
-
-  const result = (await response.json().catch(() => ({}))) as {
-    code?: string;
-    error?: string;
-    model?: string;
-    payerKind?: "runtime_app_customer" | "firecloud_account";
-    text?: string;
-    finishReason?: string | null;
-    usage?: unknown;
-    estimatedCostUsd?: number;
-  };
-
-  if (!response.ok) {
-    throw Object.assign(
-      new Error(result.error ?? `AI request failed: ${response.status}`),
-      {
-        status: response.status,
-        body: result,
-      },
-    );
-  }
+    },
+    request,
+  );
 
   return { text: result.text ?? "", finishReason: result.finishReason ?? null };
 }
@@ -193,7 +160,7 @@ In generated app API routes, preserve managed-service errors so browser code can
 
 ```ts
 try {
-  const catalog = await loadAiModels(env);
+  const catalog = await loadAiModels(env, request);
   const selectedModel =
     (catalog.defaultTextModelRouteId
       ? catalog.models.find(

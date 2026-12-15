@@ -16,7 +16,7 @@ Use this for transactional email initiated by a generated-app Worker route. Load
 ```ts
 export interface Env {
   EMAIL_SERVICE: Fetcher & {
-    send?(
+    send(
       payload: unknown,
       actorHeaders?: Record<string, string>,
     ): Promise<{ ok: true }>;
@@ -113,8 +113,8 @@ async function sendOrderShipped(
 }
 ```
 
-The RPC convenience form takes the incoming request's headers as its second
-argument and forwards only the signed runtime-actor headers to the service:
+Prefer the existing send method for structured mail. Pass only the signed
+runtime-actor headers as its second argument:
 
 ```ts
 await env.EMAIL_SERVICE.send(
@@ -124,7 +124,7 @@ await env.EMAIL_SERVICE.send(
     preview: "Your account is ready.",
     blocks: [{ type: "text", text: "Your account is ready." }],
   },
-  Object.fromEntries(request.headers),
+  Object.fromEntries(managedServiceHeaders(request)),
 );
 ```
 

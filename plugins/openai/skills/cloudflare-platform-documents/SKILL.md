@@ -44,8 +44,10 @@ so your app routes can upload private inputs and stream personal downloads:
 ```
 
 ```ts
+import type { Documents } from "./firecloud-services";
+
 export interface Env {
-  DOCUMENTS: Fetcher;
+  DOCUMENTS: Documents;
   USER_FILES?: Fetcher;
 }
 ```
@@ -152,33 +154,25 @@ async function submitPrivateForm(
   fields: Record<string, string>,
   submissionId: string,
 ) {
-  const res = await env.DOCUMENTS.fetch(
-    "https://documents.internal/v1/documents",
+  return env.DOCUMENTS.generate(
     {
-      method: "POST",
-      headers: forwardActorHeaders(request, {
-        "content-type": "application/json",
-      }),
-      body: JSON.stringify({
-        scope: "personal",
-        action: "generate",
-        request: {
-          idempotencyKey: `intake-${submissionId}`,
-          documents: [
-            {
-              kind: "docx_template",
-              name: "Completed-Intake",
-              formats: ["docx", "pdf"],
-              sourceScope: "app",
-              sourcePath: "/templates/intake-form.docx",
-              fields,
-            },
-          ],
-        },
-      }),
+      scope: "personal",
+      request: {
+        idempotencyKey: `intake-${submissionId}`,
+        documents: [
+          {
+            kind: "docx_template",
+            name: "Completed-Intake",
+            formats: ["docx", "pdf"],
+            sourceScope: "app",
+            sourcePath: "/templates/intake-form.docx",
+            fields,
+          },
+        ],
+      },
     },
+    request,
   );
-  return res.json(); // { ok: true, job }
 }
 
 // 3. Once job.status === "ready", stream the person's private download from USER_FILES:
@@ -230,12 +224,9 @@ export default {
     );
 
     // 2. Start an app-owned document job under verified app authority:
-    await env.DOCUMENTS.fetch("https://documents.internal/v1/documents", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+    await env.DOCUMENTS.generate(
+      {
         scope: "app",
-        action: "generate",
         request: {
           idempotencyKey: `weekly-report-${weekKey}`,
           documents: [
@@ -262,8 +253,9 @@ export default {
             },
           ],
         },
-      }),
-    });
+      },
+      "app",
+    );
   },
 };
 

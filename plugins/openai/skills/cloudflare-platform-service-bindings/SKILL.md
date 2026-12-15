@@ -38,28 +38,43 @@ the relevant section; follow the gated credential boundary in
 
 ## Call pattern
 
-Fetcher-style managed services such as `ai_service` are called from server
-code only. Load `cloudflare-platform-managed-service-auth` for the
-`managedServiceHeaders` helper used here; the selected service skill owns its
-payload and response contract:
+Prefer typed methods for structured operations on the App server. The starter
+supplies `src/firecloud-services.d.ts`. Import only the types you need. For an
+earlier scaffold read `references/service-types.md` from this skill and copy the
+declarations you need. Use the focused skill for payloads, grants and responses.
 
 ```ts
+import type { Knowledge, FirecloudServiceError } from "./firecloud-services";
+
 export interface Env {
-  AI_PROXY: Fetcher;
+  LIBRARY: Knowledge;
 }
 
-const response = await env.AI_PROXY.fetch("https://ai.internal/v1/text", {
-  method: "POST",
-  body: JSON.stringify(payload),
-  headers: managedServiceHeaders(request, {
-    "content-type": "application/json",
-  }),
-});
+async function search(request: Request, env: Env, query: string) {
+  try {
+    const { chunks } = await env.LIBRARY.query({ query }, request);
+    return Response.json({ chunks });
+  } catch (error) {
+    const failure = error as FirecloudServiceError;
+    if (failure?.name === "FirecloudServiceError") return failure.response;
+    throw error;
+  }
+}
 ```
 
-The hostname only shapes the request URL for routing inside the service. It is
-not a real public dependency. Each service's skill, such as
-`cloudflare-platform-ai-service`, gives its paths and bodies.
+Pass the incoming Request, even after reading its body. Firecloud selects the
+signed actor headers, signal and binding configuration. Where the service allows
+background work, pass `"app"` explicitly or `{ handle }` for a person. Never
+substitute `"app"` when a request fails. A method returns decoded data. On a
+service refusal preserve `error.response` (status, original body and headers).
+Read `error.code`, `error.body` and `error.retryAfter` when handling it locally.
+
+Use typed Durable Object stub methods for plain data. Keep `fetch` for WebSocket
+upgrades, HTTP forwarding, streaming, binary transfers, specialized options
+without a method and older servers without these methods. Keep existing clients
+working. A service URL only shapes its request for internal routing. Use the
+binding's fetch with the focused skill's signed headers and config. Never call
+an internal address through global fetch.
 
 ## Identity and payment handling
 

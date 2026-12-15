@@ -7,6 +7,31 @@ hand both to `render_video` as `film`. You write no film code for it. Use the
 managed operations directly, without asking an embedded agent to do the work or
 adding export routes to the App.
 
+For ads, vertical cuts, press kits and revisions, follow `app-campaign.md`
+instead of the standard questions and individual speech clips below. Use
+the recording instructions here for the App itself. For every film include
+`delivery` beside `film` on render_video, with a title, suggested launch copy
+and any timed captions as described there. Reuse a settled goal or approved
+plan from this conversation. Ask again if scope or cost changes. For approval,
+use the `videoPlan` card in `app-campaign.md` and include three visual beats,
+the full read and the destination. Keep the decline choice last.
+
+## A focused card for a phone ad
+
+Record a stationary card in a portrait viewport with detail on and the
+pointer off. Wait for the item by its exact name. Make the first focus the
+entire card, including its label and the place where the result will appear.
+Tap a locator inside it. Check the confirmed state on that same item. Use a
+short hold before the tap and let the result settle.
+
+Use the ready film recipe in `app-campaign.md`. Put `spot: true` and `accent`
+inside `film`. Give the scene `clip: take.url`, `timeline: take.timeline.url`,
+`feature: true` and the approved headline as `label`. Do not hand-code a
+translation or crop in custom TSX. For exact lengths record a little extra,
+check the cut point and budget an `edit_video` trim. A recording overrides
+the scene's `seconds`. Verify frames before and after the tap at phone size.
+Keep class names, dates and other specifics identical in the launch copy.
+
 ## The whole route
 
 Inside `execute` the platform operations are globals named
@@ -16,7 +41,7 @@ wait spans several calls: read the same operation or job again and never start
 it a second time. The sections after this one hold the detail for each step.
 
 1. **Ask the kind.** When the person has not said it, ask “Which kind of
-   video?” with the choices “Presentation”, “How-to video” and “Not now”,
+   video?” with the choices “Presentation”, “How-to video”, “Social ad” and “Not now”,
    before any other work. Nothing is priced yet, so the question stays short.
    Write this question and the next, and every choice, in the language the
    person writes in: the words here give their meaning. Keep the choice that
@@ -40,11 +65,12 @@ it a second time. The sections after this one hold the detail for each step.
      language: "en",
      accent: "#82b3ff", // a six-digit colour from the App
      title: "Tidy Tasks", // the film opens on it
+     copy: "Turn your to-do list into a plan for today.",
      subtitle: "Your day, in one list",
      ending: "Open Tidy Tasks and add your first task",
      musicPrompt: "calm, light, modern instrumental with a steady pulse",
      scenes: [
-       // name: the recording's name. label: a few words above the App.
+       // name: the recording's name. label: a few words under the App.
        {
          name: "add",
          label: "Add a task",
@@ -201,33 +227,35 @@ it a second time. The sections after this one hold the detail for each step.
    // browser, where `page`, `expect`, `recordScene` and `say` exist; use
    // nothing else from this call inside it.
    // say(director, scene, line) marks the moment that line is heard.
+   // { on: "word" } starts an action as that word of the line is heard.
+   // { pointer: false } leaves the pointer to the film, which draws it better;
+   // { detail: true } records sharper pictures for the film's close-ups.
    const recording = async () => {
      await recordScene(
        "add",
        async (director) => {
-         const input = page.getByRole("textbox", { name: "New task" });
-         await director.focus(input, { scale: 1.35 });
-         await director.click(input);
+         await director.pause(400); // a breath before the first words
          await say(director, 0, 0); // "Type a task and press Add."
-         await director.type("Water the tomatoes", { min: 35, max: 65 });
-         await director.click(page.getByRole("button", { name: "Add" }), {
-           at: 0.82,
-         });
-         await director.pause(750);
+         const name = page.getByRole("textbox", { name: "New task" });
+         await director.click(name, { on: "task" });
+         await director.type("Water the tomatoes");
+         const add = page.getByRole("button", { name: "Add" });
+         await director.click(add, { on: "Add" });
+         await director.pause(600);
        },
        { pointer: false, detail: true },
      );
      await recordScene(
        "done",
        async (director) => {
+         await director.pause(400);
+         await say(director, 1, 0); // "One tap marks it done."
          const done = page.getByRole("checkbox", {
            name: "Water the tomatoes",
          });
-         await director.focus(done, { scale: 1.45 });
-         await director.moveTo(done);
-         await say(director, 1, 0); // "One tap marks it done."
-         await director.click(done, { at: 0.25 });
+         await director.click(done, { on: "tap" });
          await expect(done).toBeChecked();
+         await director.pause(800); // let the result be seen
        },
        { pointer: false, detail: true },
      );
@@ -329,6 +357,11 @@ it a second time. The sections after this one hold the detail for each step.
      action: "render_video",
      idempotencyKey: `film-${Date.now()}`, // new for every render
      resolution: { width: 1920, height: 1080 },
+     delivery: {
+       title: plan.title,
+       copy: plan.copy || plan.ending || plan.title,
+       ...(plan.captions?.length ? { captions: plan.captions } : {}),
+     },
      film: {
        title: plan.title,
        accent: plan.accent,
@@ -357,18 +390,23 @@ it a second time. The sections after this one hold the detail for each step.
    and retry only confirmed missing lines within the approved amount. Report
    anything that prevents completing the narration.
 
-   Use `{ pointer: false, detail: true }` on each close-up. Keep the
+   Use `{ pointer: false, detail: true }` on every scene. Keep the
    1280 × 720 layout. Detail records up to 1.5× the pixels on each axis,
    capped at 1920 × 1080. Leave detail off for long or motion-heavy takes
-   near the recording size limit. Always pass the timeline. The film
-   draws the pointer on every frame. Focus once on the area where the action
-   happens, keeping both the control and its result in view. Leave room to
-   see the result. Avoid chasing every mouse move with the camera.
+   near the recording size limit. Always pass the timeline: the film draws
+   the pointer on every frame and moves its camera to what is pressed or
+   typed in, and back. Call `focus` only for a result nobody presses, such as
+   a total, and leave room to see it.
 
    Put each `say` at the moment its line belongs: just before the action it
-   describes, or just after the result it names. The actions go on while the
-   line is heard, a later line waits for the one before it, and a scene does
-   not end before its last line does. So the film is as long as what is shown
+   describes, or just after the result it names. Then tie each action to the
+   word that names it: `director.click(add, { on: "Add" })` presses Add as
+   "Add" is heard, so the viewer sees what the voice says as it says it. Write
+   each line so its words come in the order of its actions, and name in it
+   what is pressed. An action whose word has already passed starts at once.
+   The actions go on while the line is heard, a later line waits for the one
+   before it, and a scene does not end before its last line does. Begin a
+   scene with a short pause, so its first words do not fall on the cut. So the film is as long as what is shown
    and said, with no silent stretch and no line cut off. For a longer film,
    show and say more in the recording: a scene lasts as long as its recording,
    which the film reads from the recording itself. Give a scene no `seconds`
@@ -478,17 +516,19 @@ await recordScene(
   "add-task",
   async (director) => {
     director.step("Add a task");
+    await director.say("Name the task, then press Add.", { seconds: 2.4 });
     await director.click(page.getByRole("textbox", { name: "New task" }));
     await director.type("Water the tomatoes");
-    await director.click(page.getByRole("button", { name: "Add" }));
+    await director.click(page.getByRole("button", { name: "Add" }), {
+      on: "Add", // pressed as the word is heard
+    });
     const task = page
       .getByRole("listitem")
       .filter({ hasText: "Water the tomatoes" });
     await expect(task).toBeVisible();
-    await director.focus(task, { scale: 1.5 });
     await director.say("Your task appears at the top of the list.");
+    await director.moveTo(task, { on: "top" });
     await director.pause(800); // Let the viewer read the result.
-    await director.focus(null);
   },
   { caption: "Add a task", pointer: false },
 );
@@ -507,19 +547,24 @@ await recordScene(
 
 - `click(locator)` moves to the control and presses it; `moveTo(locator)` only
   points. Either also takes `{x, y}`. Off-screen targets scroll into view first.
-- `click(locator, { at: 0.6 })` travels now and waits to press until at least
-  60% of the most recent `say` line has played. Choose the fraction where the
-  action word falls. It is a cue, not word detection. For an early action
-  word, `moveTo` before `say`. Travel and checking the target take time.
-  A late arrival presses as soon as the control is ready.
+  The pointer takes longer over a long way than a short one, as a hand does.
+- `click(locator, { at: 0.6 })` presses no earlier than 60% through the last
+  line said, for a line whose word is hard to name; prefer `{ on: "word" }`.
 - `type(text)` types into the focused field; click the field first.
 - `scroll(locator)` brings it into view; `scroll(y)` scrolls the page to a pixel
   position.
-- `focus(locator, {scale})` tells the film where to frame and zoom; the frame
-  follows the element if it moves. `focus(null)` returns to the whole window.
 - `say(line, {seconds})` marks where a spoken line is heard and holds later
   lines, and the scene's end, until it is over. Pass the length the line's
   speech result reports; without it the length is estimated from the words.
+- `{ on: "word" }`, as the last argument of `click`, `moveTo`, `type`, `scroll`
+  or `focus`, starts that action as the word of the last line said is heard; a
+  press lands on the word. `when("word")` only waits for the word. The word
+  must be in that line; one already heard does not hold the action back.
+- `focus(locator, {scale})` frames and zooms the film yourself; the frame
+  follows the element if it moves, and `focus(null)` returns to the whole
+  window. The ready film already goes closer to what is pressed and typed, so
+  use `focus` only for something nobody presses, such as a chart or a total.
+  A scene with a `focus` mark is framed by its marks alone.
 - `step(label)` names a chapter, `pause(ms)` holds the picture, and
   `skip(label, wait)` marks a wait the film may cut short, such as an AI answer.
 
@@ -532,10 +577,10 @@ walkthrough. `captureScene` remains useful for an optional poster or a
 supporting still image.
 
 The browser delivers about 20–25 pictures per second, so a pointer drawn in the
-picture moves at that rate. For a ready film pass `pointer: false`. The
-film draws the pointer, click pulses and camera from the timeline at the
-output frame rate. Keep the default pointer for a quick clip
-used without a composed film.
+picture moves at that rate. For a film, pass `pointer: false`: the ready film
+then draws the pointer, its presses and the camera from the timeline, at the
+film's own frame rate. Add `detail: true` for sharp close-ups. Keep the default
+pointer only for a clip shown as it is, without a film around it.
 
 Respect the live duration, count and size limits. Await the returned operation
 with `get_app_operation`; recover that same operation after a disconnect. Its
@@ -585,35 +630,48 @@ await mcp.platform_render_video({
       {
         clip: recording.url,
         timeline: recording.timeline.url,
-        label: "Add a task", // a few words above the App
+        label: "Add a task", // a few words under the App
         lines: [{ text: "Type a task and press Add.", voice: url, seconds }],
       },
     ],
     music: musicUrl, // leave out for no music
+    accent: "#0f766e", // the App's own colour; blue when left out
+    theme: "light", // the one the App is not; dark when left out
   },
 });
 ```
 
-- The App plays in a window of its own shape, never squeezed, with the label
-  above it and the spoken line as a caption below.
+- The App plays in a window of its own shape, never squeezed, on a quiet
+  moving backdrop, with the label and the spoken line below it. The line's
+  words light up as they are said.
+- `accent` is the film's one colour, as `#rrggbb`: take the App's own. It
+  colours the opening and closing cards, the progress line and each press.
+  `theme` is `dark` or `light`: choose the one the App is not, so its window
+  stands out. `camera: "still"` keeps the whole window in view throughout,
+  `focus` marks included.
+- A recording made with `pointer: false` gets the film's pointer: it follows
+  the recorded path at the film's frame rate, dips on a press and leaves a
+  ring where it pressed.
 - Each line's clip starts at its `say` mark in that scene's recording. A scene
   lasts as long as its recording, and longer when its lines need it: the
   picture then rests on its last frame. The recording's length is read from
   the recording, so a scene made from one takes no `seconds`; only a clip
   that is not a recording of the App needs its length there.
-- Set `film.accent` to the App’s six-digit hex colour. The ready film uses it
-  on the opening and closing cards, scene progress and clicks. With a clean
-  recording (`pointer: false`) and its timeline it draws the pointer itself.
-  It adjusts the level of each measured MP3 or WAV speech clip.
 - Each press of the pointer is heard as a soft click and each key typed as a
   key tap, at the moments the recording's timeline holds. A scene without a
   `timeline` has neither.
 - A line without `voice` is a caption only, shown for as long as it would take
   to say.
-- The camera follows the recording's `focus` marks and returns to the whole
-  window before the scene ends.
-- The music plays quietly under the voice, fuller between lines, repeats when
-  it is shorter than the film and fades out with the ending.
+- The camera goes closer to each control as the pointer travels to press it,
+  stays while it is typed in, and returns to the whole window when the pointer
+  leaves or the scene ends. A recording's own `focus` marks replace this for
+  that scene.
+- Every line plays at the same loudness, whatever level its clip came at, and
+  starts on its first word. The renderer measures MP3 and WAV speech; the film
+  measures what it cannot. Use one voice for a whole film.
+- The music plays a fixed step under the voice, lower still while a line is
+  heard, and fades out with the ending. Choose one continuous score long
+  enough for the film.
 - The film's length and its render time follow from the scenes: give no
   `source`, `assets`, `inputProps`, `durationInFrames` or `maxRenderSeconds`.
   `fps` and `resolution` are 30 and 1280 × 720 when left out.
@@ -756,10 +814,42 @@ the clip's size and its `director` list every step in ms from the clip's start:
 each move's curve (`from`, `control1`, `control2`, `to` as `{x, y}` viewport
 pixels between `startMs` and `endMs`), clicks with the pressed `target` box,
 typing, scrolls, `focus` frames with their `box` and `scale`, voice-over lines
-and skippable waits. For a custom film
-with `pointer: false`, evaluate the recorded cubic Bézier at
-`u ** 3 * (10 + u * (6 * u - 15))`, where `u` is elapsed move time divided by
-duration and clamped to 0–1. Anchor the arrow by its tip.
+and skippable waits. This draws the pointer for a clip recorded with
+`pointer: false`, shown in its window from `startFrame`:
+
+```tsx
+function Pointer({ timeline, startFrame }) {
+  const ms = ((useCurrentFrame() - startFrame) / 30) * 1000;
+  const moves = timeline.director.filter((step) => step.type === "move");
+  const move = moves.findLast((step) => step.startMs <= ms) ?? moves[0];
+  if (!move) return null;
+  const u = Math.min(
+    1,
+    Math.max(0, (ms - move.startMs) / (move.endMs - move.startMs || 1)),
+  );
+  const w = u ** 0.8; // The recorder's easing: off quickly, slowing to arrive.
+  const t = w ** 3 * (10 - 15 * w + 6 * w * w);
+  const at = (key) =>
+    (1 - t) ** 3 * move.from[key] +
+    3 * (1 - t) ** 2 * t * move.control1[key] +
+    3 * (1 - t) * t ** 2 * move.control2[key] +
+    t ** 3 * move.to[key];
+  const { width, height } = timeline.viewport;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      style={{
+        position: "absolute",
+        width: 28,
+        left: `${(at("x") / width) * 100}%`,
+        top: `${(at("y") / height) * 100}%`,
+      }}
+    >
+      <path d="M3 2l7 19 2.5-8 8-2.5z" fill="white" stroke="black" />
+    </svg>
+  );
+}
+```
 
 To zoom, move and scale one layer holding the clip, pointer and click pulses
 inside the window, and let the window crop it, so the pointer stays on its

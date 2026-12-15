@@ -7,7 +7,7 @@ correctness or authorize an action.
 
 ## Discover routes
 
-From the App Worker, request `AI_PROXY.fetch("https://ai.internal/v1/models?task=decisions")`.
+From the App Worker, request `await env.AI_PROXY.models("decisions", request)`.
 The response is `{ taskType: "decisions", models: [...] }`. Each model has `id`
 (the route to send), `modelId`, `provider`, and `capabilities`: `questionTypes`,
 `maxQuestions`, `maxChoices`, `contextWindowTokens`, `maxTextBytes`, `maxImages`,
@@ -24,30 +24,36 @@ managed by the host, not a hardcoded builder roster.
 
 ## Call from the App's Worker
 
-Load `cloudflare-platform-managed-service-auth` for `managedServiceHeaders`.
-Browser code calls an App route; only that route calls the binding with the
-incoming signed actor headers. Preserve the managed response and its status.
+Use `ManagedAI` from `./firecloud-services` in the Worker. Browser code calls
+an App route. Pass its incoming request and preserve service failures.
 
 ```ts
-const response = await env.AI_PROXY.fetch("https://ai.internal/v1/decisions", {
-  method: "POST",
-  headers: managedServiceHeaders(request, {
-    "Content-Type": "application/json",
-  }),
-  body: JSON.stringify({
-    model: chosenRoute.id,
-    state: { board: compactBoard, piece: currentPiece },
-    questions: {
-      placement: {
-        type: "choice",
-        instructions:
-          "Choose the legal final placement that best preserves playable space.",
-        criteria: legalPlacementsById,
+try {
+  const decision = await env.AI_PROXY.decide(
+    {
+      model: chosenRoute.id,
+      state: { board: compactBoard, piece: currentPiece },
+      questions: {
+        placement: {
+          type: "choice",
+          instructions:
+            "Choose the legal final placement that best preserves playable space.",
+          criteria: legalPlacementsById,
+        },
       },
     },
-  }),
-});
-return response;
+    request,
+  );
+  return Response.json(decision);
+} catch (error) {
+  if (
+    error instanceof Error &&
+    "response" in error &&
+    error.response instanceof Response
+  )
+    return error.response;
+  throw error;
+}
 ```
 
 The body contains `state` (string, object or array), `questions` (map), optional

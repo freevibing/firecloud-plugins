@@ -1,9 +1,19 @@
 ---
 name: "video-production"
-description: "Create one finished video from a longer request, or correct one already made: plan shots, extend footage or join clips, keep image/audio/video references consistent, fix spoken mistakes without regenerating, review continuity, and deliver a single playable film."
+description: "Make App ads, vertical videos and press kits, create a finished video from a longer request, or correct one already made: plan shots, extend footage or join clips, keep image/audio/video references consistent, fix spoken mistakes without regenerating, review continuity, and deliver a single playable film."
 ---
 
-# Produce one finished video
+# Produce finished videos
+
+For an App ad, social cut, launch or press kit, or a revision of one, read
+`references/app-campaign.md` first. Each chosen destination gets its own edit.
+Use `references/app-video.md` for real App capture. For a phone card, follow
+the focused card recipe there. An estimated crop can advertise the wrong item.
+Check the card, confirmation, duration and copy against the approved plan.
+For an open ad brief, develop the human premise before choosing footage.
+Use a single native performance and film.cutawayAtSeconds when the idea
+returns to a speaker. Save each job ID before starting another paid step.
+Never loop on a permanent provider failure or buy a pending shot twice.
 
 Use this when a person asks for a film, story, advertisement, music video, longer
 clip, or several scenes that should become one video. Carry the request through

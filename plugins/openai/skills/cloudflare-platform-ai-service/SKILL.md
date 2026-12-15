@@ -14,10 +14,16 @@ Use this for generated-app inference through `AI_PROXY`. Load `cloudflare-platfo
 ```
 
 ```ts
+import type { ManagedAI } from "./firecloud-services";
+
 export interface Env {
-  AI_PROXY: Fetcher;
+  AI_PROXY: ManagedAI;
 }
 ```
+
+Use `models(task, request)`, `text(input, request)`, `decide(input, request)`
+and `getDecision(id, request)` for structured calls. Keep fetch for streams
+and binary results. See `cloudflare-platform-service-bindings` for errors.
 
 ## Read the contract for this task
 

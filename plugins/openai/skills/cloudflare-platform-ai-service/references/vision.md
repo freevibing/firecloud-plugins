@@ -5,20 +5,17 @@ Read `references/text.md` for the model catalog, output budget, signed request a
 For vision-capable models, user messages can include image parts, and the top-level `prompt` can be paired with `images`:
 
 ```ts
-await env.AI_PROXY.fetch("https://ai.internal/v1/text", {
-  method: "POST",
-  headers: managedServiceHeaders(request, {
-    "Content-Type": "application/json",
-  }),
-  body: JSON.stringify({
+await env.AI_PROXY.text(
+  {
     model: "openai/gpt-5.4", // choose a catalog model with capabilities including "vision"
     prompt: "Extract the visible invoice fields.",
     images: [
       { data: "data:image/png;base64,...", mediaType: "image/png" },
       // or { base64: "...", mediaType: "image/jpeg" }
     ],
-  }),
-});
+  },
+  request,
+);
 ```
 
 Equivalent multimodal message shape:

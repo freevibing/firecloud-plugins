@@ -18,7 +18,8 @@ Write the voiceover before capturing so each scene has a purpose, in the
 language the person writes in, and name that language in the plan so the voice
 fits it. Start with a specific need and let the first interaction answer it.
 Use one narrator. Give the ready film the App's accent and a clean recording
-with its timeline. Time the press to the action word and hold on the result.
+with its timeline. Press each control on the word that names it and hold on the
+result.
 Keep the captions short enough to read on a phone.
 
 Give the scenes, their lines and the music to the ready film of

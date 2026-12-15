@@ -45,7 +45,7 @@ Generated app Worker route:
 ```txt
 browser upload/report action
   → generated app server route
-  → env.MEDIA_SERVICE.fetch("https://media.internal/v1/moderation/check", ...)
+  → env.MEDIA_SERVICE.moderate(input, request)
   → managed-media-service
   → provider (Sightengine)
 ```
@@ -60,7 +60,7 @@ Manifest binding:
 
 ```ts
 export interface Env {
-  MEDIA_SERVICE: Fetcher;
+  MEDIA_SERVICE: import("./firecloud-services").MediaService;
 }
 ```
 
@@ -116,27 +116,21 @@ Decision handling rules:
 JSON examples:
 
 ```ts
-await env.MEDIA_SERVICE.fetch("https://media.internal/v1/moderation/check", {
-  method: "POST",
-  headers: managedServiceHeaders(request, {
-    "Content-Type": "application/json",
-  }),
-  body: JSON.stringify({
+await env.MEDIA_SERVICE.moderate(
+  {
     type: "image",
     url: imageUrl,
     models: ["nudity-2.1", "weapon", "gore-2.0", "offensive", "text-content"],
-  }),
-});
+  },
+  request,
+);
 ```
 
 ```ts
-await env.MEDIA_SERVICE.fetch("https://media.internal/v1/moderation/check", {
-  method: "POST",
-  headers: managedServiceHeaders(request, {
-    "Content-Type": "application/json",
-  }),
-  body: JSON.stringify({ type: "text", text: reportedText, lang: "en" }),
-});
+await env.MEDIA_SERVICE.moderate(
+  { type: "text", text: reportedText, lang: "en" },
+  request,
+);
 ```
 
 Multipart media uploads can pass `type=image|video`, `models`, and `media=<file>`.
@@ -158,19 +152,16 @@ Default video policy for generated apps:
 Example sampled-frame request:
 
 ```ts
-await env.MEDIA_SERVICE.fetch("https://media.internal/v1/moderation/check", {
-  method: "POST",
-  headers: managedServiceHeaders(request, {
-    "Content-Type": "application/json",
-  }),
-  body: JSON.stringify({
+await env.MEDIA_SERVICE.moderate(
+  {
     type: "video",
     moderationMode: "sampled_frames",
     frameSampleCount: 4,
     frames: [frame0DataUrl, frame1DataUrl, frame2DataUrl, frame3DataUrl],
     models: ["nudity-2.1", "weapon", "gore-2.0", "offensive"],
-  }),
-});
+  },
+  request,
+);
 ```
 
 Do not run FFmpeg, shell, or long synchronous frame extraction inside generated Workers. If heavy extraction is needed, ask before adding an async media job pipeline.

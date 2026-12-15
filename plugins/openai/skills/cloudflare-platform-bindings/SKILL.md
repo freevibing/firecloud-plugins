@@ -104,7 +104,10 @@ bindings the App uses, with stable descriptive names. D1 uses `D1Database`, KV
 uses `KVNamespace`, R2 uses `R2Bucket`, and Durable Objects use
 `DurableObjectNamespace<ClassName>`, and the Worker calls the class's methods on
 the stub with plain data.
-Managed services use their focused skill's `Fetcher` and config contract.
+For managed services prefer the starter's type-only imports from
+`./firecloud-services`. Read `cloudflare-platform-service-bindings` for the
+calling pattern and the service skill for supported methods. Keep `fetch` for
+streaming, HTTP forwarding and file bytes.
 
 Add `@cloudflare/workers-types` to `devDependencies` and
 `"types": ["@cloudflare/workers-types"]` to `tsconfig.json` when using these

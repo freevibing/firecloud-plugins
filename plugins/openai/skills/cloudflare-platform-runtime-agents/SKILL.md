@@ -84,7 +84,7 @@ Env type:
 
 ```ts
 export interface Env {
-  APP_AGENT: Fetcher;
+  APP_AGENT: import("./firecloud-services").Assistant;
   APP_AGENT_CONFIG: string;
 }
 ```
@@ -751,39 +751,31 @@ reading a whole document and writing what it says.
 Start a run through the `think_agent` binding:
 
 ```ts
-const response = await env.APP_AGENT.fetch(
-  "https://runtime-agent.internal/v1/runs",
+const { run, created } = await env.APP_AGENT.startRun(
   {
-    method: "POST",
-    headers: managedServiceHeaders(request, {
-      "Content-Type": "application/json",
-      "X-Firecloud-Agent-Config": env.APP_AGENT_CONFIG,
-    }),
-    body: JSON.stringify({
-      runId: "doc-41",
-      prompt: "Write the new document into the wiki.",
-      instructions: "You keep your notes in /runs/doc-41/outline.md.",
-      model: "openai/gpt-5.4-mini",
-      reasoning: "low",
-      helpers: [
-        {
-          name: "reader",
-          description: "Reads one piece of the document and says what it says.",
-          instructions: "Read the lines you are given ...",
-          model: "openai/gpt-5.4-nano",
-          reasoning: "none",
-          tools: ["workspace_read"],
-        },
-      ],
-      maxConcurrentHelpers: 4,
-      appTools: ["write_page", "propose_change", "mark_read", "finish"],
-      workspace: { key: "space/12", write: true },
-      everyTurn: ["/runs/doc-41/outline.md"],
-      spendingLimit: 5000,
-    }),
+    runId: "doc-41",
+    prompt: "Write the new document into the wiki.",
+    instructions: "You keep your notes in /runs/doc-41/outline.md.",
+    model: "openai/gpt-5.4-mini",
+    reasoning: "low",
+    helpers: [
+      {
+        name: "reader",
+        description: "Reads one piece of the document and says what it says.",
+        instructions: "Read the lines you are given ...",
+        model: "openai/gpt-5.4-nano",
+        reasoning: "none",
+        tools: ["workspace_read"],
+      },
+    ],
+    maxConcurrentHelpers: 4,
+    appTools: ["write_page", "propose_change", "mark_read", "finish"],
+    workspace: { key: "space/12", write: true },
+    everyTurn: ["/runs/doc-41/outline.md"],
+    spendingLimit: 5000,
   },
+  request,
 );
-const { run, created } = await response.json();
 ```
 
 - **`runId`** is the App's name for the run: letters, digits and `. _ : -`, up
@@ -831,17 +823,8 @@ Read how it is going, and its result, by its id. Stop it the same way. Any call
 of the same App may do both, with or without a person:
 
 ```ts
-const config = { "X-Firecloud-Agent-Config": env.APP_AGENT_CONFIG };
-const { run } = await (
-  await env.APP_AGENT.fetch("https://runtime-agent.internal/v1/runs/doc-41", {
-    headers: config,
-  })
-).json();
-
-await env.APP_AGENT.fetch(
-  "https://runtime-agent.internal/v1/runs/doc-41/stop",
-  { method: "POST", headers: config },
-);
+const { run } = await env.APP_AGENT.getRun("doc-41", "app");
+await env.APP_AGENT.stopRun("doc-41", "app");
 ```
 
 ```jsonc
@@ -1567,26 +1550,18 @@ services, so the files can't leave through them; send `"connections": true` in
 the same object when the task needs them and the files may go there.
 
 ```ts
-const response = await env.APP_AGENT.fetch(
-  "https://runtime-agent.internal/v1/think-step",
+const step = await env.APP_AGENT.thinkStep(
   {
-    method: "POST",
-    headers: managedServiceHeaders(request, {
-      "Content-Type": "application/json",
-      "X-Firecloud-Agent-Config": env.APP_AGENT_CONFIG,
-    }),
-    body: JSON.stringify({
-      prompt: "Update the pages in /pages from the new law in /incoming.",
-      outputSchema: {
-        type: "object",
-        properties: { summary: { type: "string" } },
-        required: ["summary"],
-      },
-      workspace: "space/12",
-    }),
+    prompt: "Update the pages in /pages from the new law in /incoming.",
+    outputSchema: {
+      type: "object",
+      properties: { summary: { type: "string" } },
+      required: ["summary"],
+    },
+    workspace: "space/12",
   },
+  request,
 );
-const step = await response.json();
 // step.output: the answer in your schema.
 // step.workspace: { key, revision, changes: [{ path, kind, size }] }
 ```
@@ -1775,8 +1750,7 @@ When the app creates the thing named by an event contract, emit the event after 
 
 ```ts
 interface Env {
-  APP_EVENTS: Fetcher;
-  APP_EVENTS_CONFIG: string;
+  APP_EVENTS: import("./firecloud-services").AppEvents;
 }
 
 export async function emitAppEvent(
@@ -1789,21 +1763,7 @@ export async function emitAppEvent(
     correlationKey?: string;
   },
 ) {
-  const response = await env.APP_EVENTS.fetch(
-    "https://app-events.firecloud.internal/v1/events/emit",
-    {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "X-Firecloud-App-Events-Config": env.APP_EVENTS_CONFIG,
-      },
-      body: JSON.stringify(event),
-    },
-  );
-  if (!response.ok) {
-    console.warn("Firecloud app event emission failed", await response.text());
-  }
-  return response;
+  return env.APP_EVENTS.emit(event);
 }
 ```
 

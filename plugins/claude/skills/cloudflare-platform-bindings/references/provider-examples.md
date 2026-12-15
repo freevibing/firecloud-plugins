@@ -314,28 +314,17 @@ provider allowlist entry. Generated Apps do not choose or override the mode.
 Firecloud retains the signed capability, provider secret, exact-origin registry
 check, and single-use proof state.
 
-Generated App server routes call the bound Fetcher with a stable idempotency
-key and forward the request's signed actor headers, signed in or not:
+Start from an App server route with the incoming request and a stable key.
+Reuse the same key on retries. Use `"app"` only for work the App starts on its own.
 
 ```ts
 interface Env {
-  REPORT_FLOW: Fetcher;
-  REPORT_FLOW_CONFIG: string;
+  REPORT_FLOW: import("./firecloud-services").Flow;
 }
 
-const response = await env.REPORT_FLOW.fetch(
-  "https://flow-capability.firecloud.internal/v1/flow-capability/runs",
-  {
-    method: "POST",
-    headers: managedServiceHeaders(request, {
-      "Content-Type": "application/json",
-      "X-Firecloud-Flow-Capability-Config": env.REPORT_FLOW_CONFIG,
-    }),
-    body: JSON.stringify({
-      idempotencyKey: crypto.randomUUID(),
-      input: { documentId },
-    }),
-  },
+const result = await env.REPORT_FLOW.start(
+  { idempotencyKey: operationId, input: { documentId } },
+  request,
 );
 ```
 
@@ -348,7 +337,8 @@ it starts only when the builder pays for that Flow, and counts as one person. A
 Flow with a `think_step` needs a signed-in person.
 
 The start response is asynchronous. Read status and the declared output with
-`GET /v1/flow-capability/runs/:runId`; use `DELETE` only when the manifest grant
+`await env.REPORT_FLOW.status(runId, request)`. Use
+`await env.REPORT_FLOW.cancel(runId, request)` only when the manifest grant
 includes `cancel`. Never decode or expose `*_CONFIG` to browser code. The token
 names one revocable, quota-bounded capability and contains no Flow graph,
 provider credential, or arbitrary Flow authority.
@@ -526,18 +516,18 @@ export interface Env {
     }>;
   };
   JOBS: Queue<{ jobId: string }>;
-  APP_EVENTS: Fetcher;
+  APP_EVENTS: import("./firecloud-services").AppEvents;
   APP_EVENTS_CONFIG: string;
-  REPORT_FLOW: Fetcher;
+  REPORT_FLOW: import("./firecloud-services").Flow;
   REPORT_FLOW_CONFIG: string;
-  AI_PROXY: Fetcher;
-  SEMANTIC: Fetcher;
+  AI_PROXY: import("./firecloud-services").ManagedAI;
+  SEMANTIC: import("./firecloud-services").Semantic;
   SEARCH: Vectorize;
-  KNOWLEDGE: Fetcher;
+  KNOWLEDGE: import("./firecloud-services").Knowledge;
   KNOWLEDGE_CONFIG: string;
   EMAIL_SERVICE: Fetcher;
-  MEDIA_SERVICE: Fetcher;
-  APP_AGENT: Fetcher;
+  MEDIA_SERVICE: import("./firecloud-services").MediaService;
+  APP_AGENT: import("./firecloud-services").Assistant;
   APP_AGENT_CONFIG: string;
   API: Fetcher;
 }
@@ -590,6 +580,6 @@ Avoid names tied to a prototype detail that may change.
   paths as public asset URLs.
 - Treating runtime/user media as `/app/public` source or rebuilding the App to
   persist each upload.
-- Giving generated apps raw `env.AI`; use `{ "type": "ai_service", "name": "AI_PROXY" }` and `env.AI_PROXY.fetch(...)` instead.
+- Giving generated apps raw `env.AI`; use `{ "type": "ai_service", "name": "AI_PROXY" }` and call `env.AI_PROXY.text(input, request)` for completed text.
 - Reimplementing model/tool/MCP loops inside generated app code when `{ "type": "think_agent", "name": "APP_AGENT" }` can provide a platform-managed runtime agent binding.
 - Using browser storage or process memory for data that must survive redeploys/restarts.

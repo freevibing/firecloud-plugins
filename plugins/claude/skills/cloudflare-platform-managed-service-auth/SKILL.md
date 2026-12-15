@@ -217,7 +217,9 @@ function requireAuthenticatedActor(request: Request) {
 }
 ```
 
-Forward only the platform actor headers, not all browser-controlled headers:
+For structured binding methods pass the incoming Request directly. Even after
+reading the body, it carries the signed actor. For a raw fetch forward only
+the platform actor headers:
 
 ```ts
 const MANAGED_SERVICE_ACTOR_HEADERS = [
@@ -286,15 +288,7 @@ const { handle, expiresAt } = await response.json<{
 await env.JOBS.send({ documentId, handle });
 
 // Later, in the queue consumer:
-await env.APP_AGENT.fetch("https://agent/v1/think-step", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "X-Firecloud-Agent-Config": env.APP_AGENT_CONFIG,
-    "X-Firecloud-Actor-Handle": message.body.handle,
-  },
-  body: JSON.stringify(step),
-});
+await env.APP_AGENT.thinkStep(step, { handle: message.body.handle });
 
 // When the work is done, release the handle:
 await env.APP_AGENT.fetch("https://agent/v1/actor-handle", {

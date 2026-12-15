@@ -40,8 +40,10 @@ allowance), declare optional byte caps on the binding:
 ```
 
 ```ts
+import type { UserFiles } from "./firecloud-services";
+
 export interface Env {
-  USER_FILES: Fetcher;
+  USER_FILES: UserFiles;
 }
 ```
 
@@ -131,7 +133,9 @@ The body is one JSON operation. `op` says which:
 | `usage`          | —                              | `{ bytesUsed, quotaBytes, maxFileBytes }` |
 | `purge`          | —                              | `null` — every file of theirs, gone       |
 
-Every JSON reply has the same shape:
+Use the operation name as a method and pass the fields without `op`, then the
+incoming Request. The method returns the value directly. Raw fetch replies have
+this shape:
 
 ```ts
 { ok: true; value: unknown } | { ok: false; error: string; code: string }
@@ -150,19 +154,7 @@ Pattern:
 
 ```ts
 async function listMyFiles(request: Request, env: Env) {
-  const response = await env.USER_FILES.fetch(
-    "https://user-files.internal/v1/user-files",
-    {
-      method: "POST",
-      headers: managedServiceHeaders(request, {
-        "Content-Type": "application/json",
-      }),
-      body: JSON.stringify({ op: "readDir", dir: "/" }),
-    },
-  );
-  const result = await response.json();
-  if (!result.ok) throw new Error(result.error);
-  return result.value;
+  return env.USER_FILES.readDir({ dir: "/" }, request);
 }
 ```
 
