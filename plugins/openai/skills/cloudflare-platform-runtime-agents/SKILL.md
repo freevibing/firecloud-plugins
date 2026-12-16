@@ -89,6 +89,61 @@ export interface Env {
 }
 ```
 
+## Choose what chat sends to the model
+
+For a new assistant, set `chatTools` in the `think_agent` binding to the complete
+list it needs. Use `"chatTools": []` for conversation alone. For search in one
+authorized `knowledge_index` called DOCS, use these settings together.
+
+```json
+{
+  "type": "think_agent",
+  "name": "APP_AGENT",
+  "instructions": "Search DOCS for factual answers and cite the document.",
+  "libraries": ["DOCS"],
+  "chatTools": ["library:search_docs"]
+}
+```
+
+Omitting `chatTools` preserves automatic conversation file tools (including
+`bash`), private document tools where available, the App's own MCP tools,
+available skills and any configured capabilities. `appTools` only narrows
+the App's MCP tools (empty means none). A nonempty `allowedTools` filters
+MCP and private documents. Neither list selects the whole chat tool set.
+
+Use a source and the tool's exposed name, for example `files:read`,
+`documents:documents_view`, `skills:activate_skill`, `connector:NAME`,
+`mcp:NAME`, `browser:NAME` or `helper:NAME`. Hosted MCP names can include
+a server prefix. On an own server the App's tools use their local names.
+For portable Apps include both spellings when needed. Select `execute`
+alongside `codeMode: true` to run programs with only selected actions.
+`codeOnlyTools` still hides those actions from direct calls. Helpers also
+need their own tool lists. A selection can only narrow existing grants.
+It cannot add a binding or bypass sign-in, approval or model limits.
+Choose broad capabilities such as shell access only if the assistant needs
+everything they can do. Runs and stateless AI steps have separate settings.
+
+The runtime includes the App's instructions (or a short default), reply
+language, AI disclosure and guidance on limits. It adds relevant server,
+skill, program and recovery guidance when needed. Each call needs the current
+instructions and tool definitions again. Follow-ups carry conversation
+history including previous tool results, subject to truncation and compaction.
+Narrowing tools does not erase earlier answers or results. Use a new
+conversation for a fresh context. Keep results short and avoid copying the
+transcript into instructions.
+
+To inspect a call, sign in as the App owner (administrator on an own
+server) and use your own test conversation. Send a GET through the same
+authenticated assistant proxy to
+`/_firecloud/agents/APP_AGENT/{instance}/model-input`. Forward the same
+binding and signed actor as chat. The read starts no inference.
+`lastCall` summarizes the latest owner call, or is null before one is
+recorded. Check the timestamp, automatic or explicit selection, instruction
+categories, system and tool JSON byte counts, context message count, direct
+tools and program tools. Counts are at the AI SDK model boundary. Provider
+formatting and tokenization vary. Prompt text, message content, reasoning,
+schemas and tool arguments stay out of this response.
+
 ## How much the agent thinks
 
 A chat agent asks its model for **no thinking** unless told otherwise, so replies
