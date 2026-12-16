@@ -23,22 +23,39 @@ type Data = Record<string, unknown>;
 type Page = { cursor?: string | null; limit?: number };
 type Group = { group?: string };
 type Metadata = Record<string, string | boolean | number>;
+type Extraction = "partial" | "complete" | "unknown";
+export type KnowledgeRead = {id:string;versionId:string} & (
+  | {complete:true; offset?:never; length?:never; line?:never; find?:never}
+  | {offset?:number; length?:number; find?:string; line?:never; complete?:false}
+  | {line:number; length?:number; offset?:never; find?:never; complete?:false}
+);
+export type KnowledgeText = {
+  id:string; versionId:string; name:string|null; byteSize:number; status:string;
+  source:"submitted_text"; extraction:Extraction; totalChars:number;
+  offset:number; firstLine:number; text:string; nextOffset:number|null;
+  complete:boolean; found?:boolean; nextFindOffset?:number|null;
+};
 export type KnowledgeItem = {
+  byteSize?: number | null;
+  versionId?: string;
+  source?: "submitted_text";
+  extraction?: Extraction;
   id: string;
   name: string | null;
   status: "queued" | "running" | "completed" | "error";
   chunks_count: number | null;
   metadata?: Data;
 };
-export type KnowledgeChunk = { text: string; score: number; item: { name: string | null; key: string } };
+export type KnowledgeChunk = { text: string; score: number; item: { name: string | null; key: string; id?:string; versionId?:string; byteSize?:number; extraction?:Extraction } };
 export type KnowledgeQuery = ({ query: string } | { messages: Data[] }) & {
   metadataEquals?: Metadata;
-  ai_search_options?: { retrieval?: { max_num_results?: number; [key: string]: unknown } };
+  ai_search_options?: { retrieval?: { max_num_results?: number; context_expansion?: 0|1|2|3; [key: string]: unknown } };
 };
 export type Knowledge = Fetcher & {
   query(input: KnowledgeQuery, caller: Caller, options?: Group): Promise<{ chunks: KnowledgeChunk[] }>;
-  ingest(input: { name: string; content: string; documentId?: string; metadata?: Metadata }, caller: Caller, options?: Group): Promise<{ item: KnowledgeItem }>;
+  ingest(input: { name: string; content: string; documentId?: string; extraction?:"complete"|"partial"; metadata?: Metadata }, caller: Caller, options?: Group): Promise<{ item: KnowledgeItem }>;
   listItems(page: Page, caller: Caller, options?: Group): Promise<{ items: KnowledgeItem[]; cursor: string | null }>;
+  readItem(input: KnowledgeRead, caller: Caller, options?: Group): Promise<KnowledgeText>;
   getItem(id: string, caller: Caller, options?: Group): Promise<{ item: KnowledgeItem }>;
   deleteItem(id: string, caller: Caller, options?: Group): Promise<{ deleted: boolean; id?: string; itemId?: string }>;
   stats(caller: Caller, options?: Group): Promise<{ stats: Data }>;

@@ -681,7 +681,11 @@ binding in the assistant's binding:
 ```
 
 Each library becomes a tool named `search_<library>`, such as `search_knowledge`.
-The App writes no route for it.
+The App writes no route for it. To let the assistant list and read submitted
+text too, select `library:read_knowledge` alongside `library:search_knowledge`
+in `chatTools`. Include `library:list_libraries` to discover available libraries.
+Reading requires `inspect` and `query`. See the bounded reads and literal
+search examples in `managed-services/knowledge-index.md`.
 
 - **What it returns.** The passages that match best, each with its document's
   name, its text and its score. The search shows in the stored conversation like

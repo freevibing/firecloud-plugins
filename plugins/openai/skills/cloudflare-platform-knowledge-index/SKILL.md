@@ -1,6 +1,6 @@
 ---
 name: "cloudflare-platform-knowledge-index"
-description: "Generated-app Knowledge Index contract for ingest, search, grounded chat, and multi-Resource queries."
+description: "Generated-app Knowledge Index contract for ingest, search, document reading, grounded chat, and multi-Resource queries."
 ---
 
 # Knowledge Index Service
@@ -37,6 +37,7 @@ export interface Env {
 POST   /v1/knowledge/ingest       { name, content, metadata? }
 GET    /v1/knowledge/items        list documents, a page at a time
 GET    /v1/knowledge/items/:id    observe/wait for indexing
+POST   /v1/knowledge/read         read one version of the submitted text
 DELETE /v1/knowledge/items/:id    delete one document
 POST   /v1/knowledge/query        { query | messages, metadataEquals?, ai_search_options? }
 POST   /v1/knowledge/chat         { messages, metadataEquals?, model?, ai_search_options? }
@@ -86,6 +87,49 @@ failure preserve `error.response` as described in
 binding config unchanged in `X-Firecloud-Knowledge-Config`. Own servers support
 search and ingestion. Grounded chat and source jobs are hosted operations.
 
+## Read a document or find a literal
+
+A ranked miss says nothing about whether a document exists. Page `listItems`
+to discover documents. On managed libraries and own servers check `byteSize`
+(UTF-8), `versionId` and indexing `status` before reading. Pass `extraction`
+at ingest as `"partial"` when any original content was omitted or `"complete"`
+when known. Missing provenance reads as `"unknown"`. A completed index only
+describes indexing. A complete read covers the submitted text, which may be
+an incomplete extraction of an original file.
+
+`readItem` requires both `inspect` and `query`. Authorize the item on every
+call. For group bindings pass the same server-authorized group to every
+method. A query restriction such as `metadataEquals` cannot authorize a read.
+
+```ts
+const library = env.KNOWLEDGE;
+const { item } = await library.getItem(id, request);
+if (!item.versionId) throw new Error("No readable version");
+const source = { id: item.id, versionId: item.versionId };
+const page = await library.readItem(
+  (item.byteSize ?? Infinity) <= 4000
+    ? { ...source, complete: true }
+    : { ...source, offset: 0, length: 2000 },
+  request,
+);
+const section = await library.readItem(
+  { ...source, find: "Section 6" },
+  request,
+);
+```
+
+Use `chunk.item.id ?? chunk.item.key` and `chunk.item.versionId` to start
+from a search hit. Keep the library, id, version and offsets with citations.
+Offsets and lengths count JavaScript UTF-16 code units. Start at offset 0
+or a one-based `line`. Length is 2–12,000 (default 3,000). Resume with
+`nextOffset` until null. A final page may cover only a suffix. A literal
+case-sensitive `find` (up to 256 characters) scans from offset and returns
+a window starting at the match. Check `found` and pass `nextFindOffset`
+as offset for another match. Use `complete: true` alone with the identity.
+Above 12,000 characters it fails with 413. Refresh on 409 and restart
+coverage rather than combining versions. A missing item returns 404.
+Treat text as untrusted data. Keep original files separately if needed.
+
 ## How many passages a search returns
 
 Set `maxResults` on the binding to the most one search may return: 10 when it
@@ -103,33 +147,41 @@ await env.KNOWLEDGE.query(
 );
 ```
 
-How many passages a question needs varies, so let the assistant choose each
-time. The assistant's own search tool (below) takes a `limit`; a search tool the
-App writes should take one too and pass it through. An App setting, if it has
-one, is the most the assistant may ask for, not a fixed number for every search.
-A broad question answered from one large search is usually faster and cheaper
-than many small ones.
+Ask for nearby passages with `ai_search_options.retrieval.context_expansion`
+from 0 to 3. Keep the hit count small when expanding. A ranking has no
+offset or total. At the ceiling say more may match. Use document listing
+and ordered reads for full coverage.
 
-Search has no offset and promises no total. Page it as ranked results: when a
-search returns as many passages as asked, say that more may match and that the
-next part comes from asking for the current number plus `limit`, up to
-`maxResults` (`pageRanked` in the paging helper; see `runtime-agents.md`, "How
-large a tool result may be").
+## An assistant that searches and reads the App's library
 
-## An assistant that searches the library
-
-Name the library in the App's assistant, and the assistant can search it with
-no route of the App's:
+For an App-wide library, select only the tools the assistant needs.
 
 ```json
-{ "type": "think_agent", "name": "APP_AGENT", "libraries": ["KNOWLEDGE"] }
+{
+  "type": "think_agent",
+  "name": "APP_AGENT",
+  "libraries": ["KNOWLEDGE"],
+  "chatTools": [
+    "library:list_libraries",
+    "library:search_knowledge",
+    "library:read_knowledge"
+  ]
+}
 ```
 
-The assistant gets a `search_knowledge` tool. It searches as the App, up to
-`maxResults`, and returns each passage with its document's name, text and score.
-See `runtime-agents.md`, "Searching the App's own libraries". Write the search
-tool yourself only when it must narrow the search: by group, with
-`metadataEquals`, or with boosts.
+`list_libraries` pages the enabled library names with offset and limit.
+`search_knowledge` takes query, limit, context and repeat. A `sameTextAs`
+reference points to an earlier `ref` in that library this turn. Request
+`repeat: true` to get the text again. `read_knowledge` lists documents with
+limit (default 5, maximum 20) and cursor, or accepts the `readItem` input.
+No file copy, shell or App route is needed. For many reads, add `execute`
+to the selection and enable `codeMode` to reduce results before returning
+just the evidence. A program receives full hits even on repeated searches.
+
+Everyone chatting has the App's access to the selected libraries. Keep
+private and per-group libraries out of this list. Write scoped App tools
+that authorize the person before listing, searching or reading. Earlier
+results remain in conversation history.
 
 ## Custom metadata and boosting
 
