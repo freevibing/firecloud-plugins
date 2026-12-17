@@ -33,7 +33,7 @@ export type PageDocument = {
   pageSources?:("native"|"image_text"|"blank"|"unreadable")[]; imageText?:ImageText;
 };
 type JobPage = {number:number; source:"native"|"mixed"|"image_text"|"blank"; kind?:"text"|"scan"|"picture"; nativeText:string; imageText:string; text:string};
-export type DocumentOutput = {sha256:string; pageCount:number; nextCursor:number|null; pages:JobPage[]};
+export type DocumentOutput = {outputVersion?:string; nativeOnly?:boolean; unreadScans?:number[]; sha256:string; pageCount:number; nextCursor:number|null; pages:JobPage[]};
 export type KnowledgeCitation = PageRange & {source:"native"|"image_text"|"mixed"|"conversion"; kind?:JobPage["kind"]};
 export type ExtractionDiagnostics = {
   kind:DocumentKind; sha256:string; pageCount:number; sourcePageCount?:number; truncated:boolean;
@@ -110,6 +110,30 @@ export type Notifications = Fetcher & {
   send(message: { to: string; title: string; body?: string; url?: string; badge?: number; tag?: string }): Promise<{ status: "sent" | "nobody_to_reach" | "failed"; sent: number; error?: string }>;
 };
 type Scope = { scope: "app" | "personal" };
+type ImportCaller = Exclude<Caller,"app">;
+type ImportQuote = {quoteId:string; maximumCredits:number; estimatedCredits:number; sha256:string; funding:Data};
+type ScanJob = {id:string; status:string; pageCount:number; ocrPages:number; preparedPages:number; expiresAt:string; scanQuote?:ImportQuote & {pages:number[];route:Data}; chargedCredits:number; limits:Data};
+export type ScanImport = Fetcher & {
+  capabilities(caller: ImportCaller):Promise<Data>;
+  create(input:{idempotencyKey:string; byteSize:number},caller:ImportCaller):Promise<{job:ScanJob}>;
+  uploadPart(id:string,number:number,part:Blob|Uint8Array,caller:ImportCaller):Promise<Data>;
+  complete(id:string,caller:ImportCaller):Promise<{job:ScanJob}>;
+  status(id:string,caller:ImportCaller):Promise<{job:ScanJob}>;
+  nativePages(id:string,after:number,caller:ImportCaller):Promise<DocumentOutput>;
+  quote(id:string,selection:{pages?:number[];model?:string},caller:ImportCaller):Promise<{job:ScanJob}>;
+  authorize(id:string,approval:{quoteId:string;maxCredits:number},caller:ImportCaller):Promise<{job:ScanJob}>;
+  pages(id:string,after:number,caller:ImportCaller):Promise<DocumentOutput>;
+  retry(id:string,caller:ImportCaller):Promise<Data>;
+  cancel(id:string,caller:ImportCaller):Promise<Data>;
+  remove(id:string,caller:ImportCaller):Promise<Data>;
+};
+export type DocumentConversion = Fetcher & {
+  quote(file:File,idempotencyKey:string,caller:ImportCaller):Promise<{quote:ImportQuote & {expiresAt:number;idempotencyKey:string;destination:string;model:null}}>;
+  convert(file:File,approval:{idempotencyKey:string;quoteId:string;expiresAt:number;maxCredits:number},caller:ImportCaller):Promise<{document:PageDocument}>;
+};
+export type DocumentReader = Fetcher & {
+  pages: Operation<File, {document:PageDocument}>;
+};
 export type Documents = Fetcher & {
   inspect: Operation<Scope & { path: string; sourceScope?: Scope["scope"] }, { ok: true; inspection: Data }>;
   view: Operation<Scope & { path: string; page: number; sourceScope?: Scope["scope"]; fields?: string[] }, { ok: true; view: Data }>;
