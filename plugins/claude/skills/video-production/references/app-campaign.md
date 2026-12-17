@@ -149,14 +149,43 @@ because an unrelated step failed. A non-retryable error ends that step.
 If optional music fails, preserve native sound and disclose the omission.
 For a required failure stop and report the blocker. Never loop on it.
 
+## Checking the proposed edit against the renderer
+
+A ready spot opens on the first frame of footage. Its title is not an opening
+card. An optional ending overlays the last shot and can hide the product state
+you meant to show. Check the actual text placement and timing against the
+approved idea. If the layout cannot express it, omit the overlay or use custom
+source. An action being recorded does not mean its result is legible. Inspect
+the frame after the change at the audience's viewing size.
+
 ## Keeping sound from a clip
 
 Ready film scene clips play muted, including when there is only one.
 For a continuous soundtrack, use `film.performance: { source, seconds }`
 with the actual video or audio URL and duration, even when the picture
-comes from the same video. No cutaway is needed. For distinct sounds on
-a custom timeline you can place audio in your own composition. Keep a
-deliberately silent edit silent. Inspect the resulting audio, since a
+comes from the same video. No cutaway is needed. Set `film.interactionSounds`
+to false to omit automatic clicks and typing. Keep a deliberately silent
+edit silent.
+
+For atmosphere or an accent tied to an action, `film.effects` accepts
+`{source, atSeconds, seconds, trimSeconds?, gainDb?, fadeInSeconds?, fadeOutSeconds?}`
+entries. Time them from the first frame of the export, including any title.
+An effect can bridge a cut. Its default gain is −12 dB. Check the actual
+onset in the source and listen at phone volume. Make room for the voice.
+For a score with a long lead-in or a late resolution, place excerpts here
+instead of playing the entire track as music. Listen across the join.
+Leave peak headroom for sounds playing together. Raise quiet recordings
+only after measuring them. Check the whole mix for clipping.
+
+Use owned audio when it fits. For a new effect, discover runnable
+`music-generation` models. If offered, ElevenLabs Sound Effects v3 uses
+`generate_ai_music` with its explicit model ID and `input` containing
+`prompt`, `duration` (0.5 to 30 seconds) and optional `loop`. Quote exactly
+that input with the other media and wait for approval. If unavailable,
+do not substitute a song. A seamless source still plays only once in an
+effect cue. Use custom audio placement for a more involved mix.
+
+Inspect the resulting audio, since a
 container can include an audio track whose samples are all silent.
 
 ## Optional continuous performance with a real cutaway

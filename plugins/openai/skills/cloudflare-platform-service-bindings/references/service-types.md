@@ -24,6 +24,26 @@ type Page = { cursor?: string | null; limit?: number };
 type Group = { group?: string };
 type Metadata = Record<string, string | boolean | number>;
 type Extraction = "partial" | "complete" | "unknown";
+type PageRange = { ordinal:number; label:string; number?:number; start:number; end:number };
+type ImageText = { mode:"auto"|"required"; status:"not_needed"|"completed"|"unavailable"; complete:boolean; reason?:string; modelRouteId:string|null; attemptedPages:number[]; completedPages:number[] };
+type DocumentKind = "pdf"|"image"|"document"|"text";
+export type PageDocument = {
+  format:"pages"; kind:DocumentKind; name:string; mimeType:string; text:string; sha256:string;
+  pageCount:number; sourcePageCount?:number; truncated:boolean; pages:(PageRange & {text:string})[];
+  pageSources?:("native"|"image_text"|"blank"|"unreadable")[]; imageText?:ImageText;
+};
+type JobPage = {number:number; source:"native"|"mixed"|"image_text"|"blank"; kind?:"text"|"scan"|"picture"; nativeText:string; imageText:string; text:string};
+export type DocumentOutput = {sha256:string; pageCount:number; nextCursor:number|null; pages:JobPage[]};
+export type KnowledgeCitation = PageRange & {source:"native"|"image_text"|"mixed"|"conversion"; kind?:JobPage["kind"]};
+export type ExtractionDiagnostics = {
+  kind:DocumentKind; sha256:string; pageCount:number; sourcePageCount?:number; truncated:boolean;
+  unreadable:number[]; blank:number[]; pictures:number[]; transcribed:number[]; visuals:"unverified"; imageText?:ImageText;
+};
+export type KnowledgeIngest = {documentId?:string; idempotencyKey?:string; metadata?:Metadata} & (
+  | {name:string; content:string; extraction?:"complete"|"partial"}
+  | {document:PageDocument}
+  | {name:string; outputs:DocumentOutput[]}
+);
 export type KnowledgeRead = {id:string;versionId:string} & (
   | {complete:true; offset?:never; length?:never; line?:never; find?:never}
   | {offset?:number; length?:number; find?:string; line?:never; complete?:false}
@@ -31,7 +51,7 @@ export type KnowledgeRead = {id:string;versionId:string} & (
 );
 export type KnowledgeText = {
   id:string; versionId:string; name:string|null; byteSize:number; status:string;
-  source:"submitted_text"; extraction:Extraction; totalChars:number;
+  source:"submitted_text"; extraction:Extraction; diagnostics?:ExtractionDiagnostics; citations?:KnowledgeCitation[]; totalChars:number;
   offset:number; firstLine:number; text:string; nextOffset:number|null;
   complete:boolean; found?:boolean; nextFindOffset?:number|null;
 };
@@ -40,20 +60,21 @@ export type KnowledgeItem = {
   versionId?: string;
   source?: "submitted_text";
   extraction?: Extraction;
+  diagnostics?: ExtractionDiagnostics;
   id: string;
   name: string | null;
   status: "queued" | "running" | "completed" | "error";
   chunks_count: number | null;
   metadata?: Data;
 };
-export type KnowledgeChunk = { text: string; score: number; item: { name: string | null; key: string; id?:string; versionId?:string; byteSize?:number; extraction?:Extraction } };
+export type KnowledgeChunk = { citations?:KnowledgeCitation[]; text: string; score: number; item: { name: string | null; key: string; id?:string; versionId?:string; byteSize?:number; extraction?:Extraction; diagnostics?:ExtractionDiagnostics } };
 export type KnowledgeQuery = ({ query: string } | { messages: Data[] }) & {
   metadataEquals?: Metadata;
   ai_search_options?: { retrieval?: { max_num_results?: number; context_expansion?: 0|1|2|3; [key: string]: unknown } };
 };
 export type Knowledge = Fetcher & {
   query(input: KnowledgeQuery, caller: Caller, options?: Group): Promise<{ chunks: KnowledgeChunk[] }>;
-  ingest(input: { name: string; content: string; documentId?: string; extraction?:"complete"|"partial"; metadata?: Metadata }, caller: Caller, options?: Group): Promise<{ item: KnowledgeItem }>;
+  ingest(input: KnowledgeIngest, caller: Caller, options?: Group): Promise<{ item: KnowledgeItem }>;
   listItems(page: Page, caller: Caller, options?: Group): Promise<{ items: KnowledgeItem[]; cursor: string | null }>;
   readItem(input: KnowledgeRead, caller: Caller, options?: Group): Promise<KnowledgeText>;
   getItem(id: string, caller: Caller, options?: Group): Promise<{ item: KnowledgeItem }>;
@@ -65,6 +86,7 @@ export type Knowledge = Fetcher & {
 type Operation<Input, Output = Data, Actor = Caller> = (input: Input, caller: Actor) => Promise<Output>;
 type TextInput = ({ prompt: string } | { messages: Data[] }) & Data & { model?: string; stream?: false; maxOutputTokens?: number };
 export type ManagedAI = Fetcher & {
+  documentPages: Operation<File, {document:PageDocument}>;
   models: Operation<string | undefined, Data & { models: Data[] }>;
   text: Operation<TextInput, Data & { text: string; finishReason?: string | null }>;
   decide: Operation<Data & { questions: Data }>;

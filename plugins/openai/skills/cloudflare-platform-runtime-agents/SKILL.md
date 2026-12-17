@@ -364,6 +364,8 @@ export async function handleRuntimeAgentProxy(request: Request, env: Env) {
     "https://runtime-agent.local",
   );
   const headers = buildManagedServiceHeaders(request);
+  const contentType = request.headers.get("Content-Type");
+  if (contentType) headers.set("Content-Type", contentType);
   headers.set("X-Firecloud-Agent-Config", env.APP_AGENT_CONFIG);
 
   return env.APP_AGENT.fetch(
@@ -379,7 +381,9 @@ export async function handleRuntimeAgentProxy(request: Request, env: Env) {
 
 For the common managed `think_agent` case where every tool runs on the server,
 load `cloudflare-platform-runtime-agent-light-client` and use its generated-App
-source. That path needs only `agents`, React, and React DOM, and avoids shipping
+source. Use its RuntimeConversations picker by default for signed-in people.
+Keep the standalone hooks for an App-owned list or a fixed conversation.
+That path needs only `agents`, React, and React DOM, and avoids shipping
 the browser-side AI SDK family.
 
 Use the full `useAgentChat` dependency set below only when the browser executes

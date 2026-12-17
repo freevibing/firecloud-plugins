@@ -28,14 +28,24 @@ results, or presents tool approval controls. Those Apps need the full
 ```
 
 Create `/app/src/lib/runtime-agent-chat.ts` with the Firecloud-owned source
-below, then pair `useAgent` from `agents/react` with
-`useRuntimeAgentChat({ agent })`. Do not add `ai`, `chat`, `zod`,
+below. For signed-in people use `RuntimeConversations` as shown under Use it. Do not add `ai`, `chat`, `zod`,
 `@ai-sdk/react`, or `@cloudflare/ai-chat` for this path.
 
 <!-- FIRECLOUD_RUNTIME_AGENT_CHAT_CLIENT_START -->
 
 ```ts
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createElement as h,
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ComponentType,
+  type KeyboardEvent,
+} from "react";
 
 export type RuntimeAgentFailure = {
   code: string;
@@ -855,24 +865,277 @@ export function useRuntimeAgentChat({
         : null,
   } as const;
 }
+
+export type RuntimeConversation = { id: string; title: string };
+export type RuntimeConversationAddress = {
+  agent: "RuntimeThinkAgent";
+  name: string;
+  basePath: string;
+};
+
+export function runtimeConversations(binding: string) {
+  if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(binding))
+    throw new Error("Invalid Think binding");
+  const prefix = "_firecloud/agents/" + binding + "/";
+  async function request(edit?: object) {
+    const response = await fetch("/" + prefix + "default/conversations", {
+      method: edit ? "POST" : "GET",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(edit),
+      cache: "no-store",
+      redirect: "error",
+    });
+    if (!response.ok)
+      throw Object.assign(new Error("Conversation list"), {
+        status: response.status,
+      });
+    const { conversations } = (await response.json()) as {
+      conversations: RuntimeConversation[];
+    };
+    if (!Array.isArray(conversations))
+      throw new Error("Invalid conversation list");
+    return conversations;
+  }
+  return {
+    list: () => request(),
+    create: (title: string) => request({ action: "create", title }),
+    rename: (id: string, title: string) =>
+      request({ action: "rename", id, title }),
+    remove: (id: string) => request({ action: "remove", id }),
+    open: (name: string): RuntimeConversationAddress => ({
+      agent: "RuntimeThinkAgent",
+      name,
+      basePath: prefix + encodeURIComponent(name),
+    }),
+  };
+}
+
+type PickerProps = {
+  person: string;
+  binding: string;
+  chat: ComponentType<RuntimeConversationAddress>;
+  labels: {
+    chats: string;
+    original: string;
+    create: string;
+    rename: string;
+    removeFromList: string;
+    confirmRemoval: string;
+    cancel: string;
+    title: string;
+    retry: string;
+    full: string;
+  };
+};
+
+// Remount both list and chat when the signed-in person or assistant changes.
+// The person key is local to React. Only the signed session selects server data.
+export function RuntimeConversations(props: PickerProps) {
+  return h(ConversationPicker, {
+    ...props,
+    key: JSON.stringify([props.person, props.binding]),
+  });
+}
+
+function ConversationPicker({ binding, labels, chat }: PickerProps) {
+  const api = useMemo(() => runtimeConversations(binding), [binding]);
+  const [rows, setRows] = useState<RuntimeConversation[]>([]);
+  const [selected, select] = useState("");
+  const current = rows.find((row) => row.id === selected) ?? rows[0];
+  const [editing, edit] = useState<"create" | "rename" | "remove" | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [title, setTitle] = useState("");
+
+  const refresh = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      try {
+        const next = await api.list();
+        if (signal?.aborted) return;
+        setRows(next);
+        setFailed(false);
+        edit(null);
+      } catch {
+        if (!signal?.aborted) setFailed(true);
+      } finally {
+        if (!signal?.aborted) setBusy(false);
+      }
+    },
+    [api],
+  );
+  useEffect(() => {
+    const controller = new AbortController();
+    void refresh(controller.signal);
+    return () => controller.abort();
+  }, [refresh]);
+
+  async function save() {
+    if (!editing || busy) return;
+    setBusy(true);
+    try {
+      const next =
+        editing === "create"
+          ? await api.create(title)
+          : editing === "rename"
+            ? await api.rename(current.id, title)
+            : await api.remove(current.id);
+      setRows(next);
+      select(editing === "rename" ? current.id : (next[0]?.id ?? ""));
+      edit(null);
+    } catch {
+      // A lost response may already have committed. Reload before retrying.
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const full = rows.length >= 100;
+  const removing = editing === "remove";
+  const button = (label: string, onClick: () => void, disabled = false) =>
+    h("button", { type: "button", disabled: busy || disabled, onClick }, label);
+  const controls = failed
+    ? button(labels.retry, () => void refresh())
+    : editing
+      ? [
+          removing
+            ? h("span", { role: "alert" }, labels.confirmRemoval)
+            : h("input", {
+                autoFocus: true,
+                "aria-label": labels.title,
+                placeholder: labels.title,
+                maxLength: 80,
+                value: title,
+                disabled: busy,
+                onChange: (e: ChangeEvent<HTMLInputElement>) =>
+                  setTitle(e.currentTarget.value),
+                onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+                  if (e.nativeEvent.isComposing) return;
+                  if (e.key === "Escape") edit(null);
+                  if (e.key === "Enter" && title.trim()) {
+                    e.preventDefault();
+                    void save();
+                  }
+                },
+              }),
+          button(
+            removing ? labels.removeFromList : labels[editing],
+            save,
+            !removing && !title.trim(),
+          ),
+          button(labels.cancel, () => edit(null)),
+        ]
+      : [
+          current &&
+            h(
+              "select",
+              {
+                "aria-label": labels.chats,
+                value: current.id,
+                disabled: busy,
+                style: { maxWidth: "100%" },
+                onChange: (e: ChangeEvent<HTMLSelectElement>) =>
+                  select(e.currentTarget.value),
+              },
+              rows.map((row) =>
+                h(
+                  "option",
+                  { key: row.id, value: row.id },
+                  row.title || labels.original,
+                ),
+              ),
+            ),
+          button(
+            labels.create,
+            () => {
+              setTitle("");
+              edit("create");
+            },
+            full,
+          ),
+          current &&
+            button(labels.rename, () => {
+              setTitle(current.title);
+              edit("rename");
+            }),
+          current && button(labels.removeFromList, () => edit("remove")),
+          full && h("span", { role: "status" }, labels.full),
+        ];
+  return h(
+    Fragment,
+    null,
+    h(
+      "div",
+      {
+        role: "group",
+        "aria-label": labels.chats,
+        "aria-busy": busy,
+        style: {
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "0.5rem",
+        },
+      },
+      ...(Array.isArray(controls) ? controls : [controls]),
+    ),
+    current && !failed && h(chat, { key: current.id, ...api.open(current.id) }),
+  );
+}
 ```
 
 <!-- FIRECLOUD_RUNTIME_AGENT_CHAT_CLIENT_END -->
 
 ## Use it
 
+For a signed-in person, use the built-in personal picker by default. Supply
+the App's translated labels, a stable component and the current person's
+stable UI key. Unmount on sign-out. The session controls access. Keep the
+usual Think proxy, including the JSON Content-Type on POST. No list routes
+or database migrations are needed.
+
 ```tsx
 import { useAgent } from "agents/react";
-import { useRuntimeAgentChat } from "./lib/runtime-agent-chat";
+import {
+  RuntimeConversations,
+  useRuntimeAgentChat,
+  type RuntimeConversationAddress,
+} from "./lib/runtime-agent-chat";
 
-const agent = useAgent({
-  agent: "RuntimeThinkAgent",
-  name: "default",
-  basePath: "_firecloud/agents/APP_AGENT/default",
-});
-const { messages, sendMessage, isStreaming, isRecovering } =
-  useRuntimeAgentChat({ agent, body: { maxOutputTokens: 4000 } });
+function Chat(address: RuntimeConversationAddress) {
+  const agent = useAgent(address);
+  const chat = useRuntimeAgentChat({ agent, body: { maxOutputTokens: 4000 } });
+  return <ChatView chat={chat} />;
+}
+
+// Inside the signed-in App, with its own ChatView and localized labels
+<RuntimeConversations
+  person={user.id}
+  binding="APP_AGENT"
+  chat={Chat}
+  labels={labels}
+/>;
 ```
+
+Provide labels for chats, original (the existing default chat), create,
+rename, title, cancel, removeFromList, confirmRemoval, retry (reload the
+list) and full (remove an entry before adding another). Explain in the
+confirmation that messages remain saved and any reply continues. Switching
+also leaves a turn running. Use Stop to end it. Titles come from the person
+(up to 80 UTF-16 units), never from messages or a model.
+
+For custom controls, `runtimeConversations("APP_AGENT")` provides `list()`,
+`create(title)`, `rename(id, title)` and `remove(id)`. Each resolves to the
+current array of up to 100 entries with id and title, newest first. The
+created entry is first. Pass `open(id)` to useAgent inside a component
+keyed by person, binding and id so switching remounts both hooks. Use the
+same address for history. Only the default and picker-created names are
+listed. Removing the last entry leaves an empty list.
+
+Keep using the standalone hooks without the picker for visitors, Apps with
+their own list, or an existing fixed or named instance. Pass the original
+name and basePath unchanged. There is no automatic import of custom names.
 
 When a turn finishes, the runtime adds what it cost to the assistant message:
 `message.metadata.usage` is `{ model, inputTokens, outputTokens, credits }`,
