@@ -368,21 +368,166 @@ function mergeAssistant(
   return next;
 }
 
+export type RuntimeCompaction = {
+  id: string;
+  fromMessageId: string;
+  toMessageId: string;
+  createdAt: string;
+};
+
+type Transcript = {
+  messages: RuntimeAgentChatMessage[];
+  compactions: RuntimeCompaction[];
+};
+
+const originalMessage = (message: RuntimeAgentChatMessage) =>
+  !message.id?.startsWith("compaction_");
+
+// Read newest first. When a follow-up reaches the previously loaded path,
+// keep its immutable prefix instead of downloading old tool outputs again.
+export async function readRuntimeAgentHistory(
+  historyUrl: string,
+  signal: AbortSignal,
+  previous?: Transcript,
+): Promise<Transcript> {
+  const pages: Transcript[] = [];
+  const cursors = new Set<string>();
+  let url = historyUrl;
+  for (;;) {
+    const response = await fetch(url, {
+      signal,
+      cache: "no-store",
+      redirect: "error",
+    });
+    if (!response.ok)
+      throw Object.assign(new Error("Conversation history"), {
+        status: response.status,
+      });
+    const page = (await response.json()) as Transcript & {
+      before: string | null;
+    };
+    if (!Array.isArray(page.messages) || !Array.isArray(page.compactions))
+      throw new Error("Invalid conversation history");
+    pages.push(page);
+    const cursor = page.before;
+    if (cursor === null) break;
+    if (!cursor || cursors.has(cursor))
+      throw new Error("Invalid history cursor");
+    cursors.add(cursor);
+    if (previous) {
+      const index = previous.messages.findIndex((m) => m.id === cursor);
+      if (index >= 0) {
+        const messages = previous.messages.slice(0, index);
+        const ids = new Set(messages.map((m) => m.id));
+        pages.push({
+          messages,
+          compactions: previous.compactions.filter((c) =>
+            ids.has(c.toMessageId),
+          ),
+        });
+        break;
+      }
+    }
+    url =
+      historyUrl +
+      (historyUrl.includes("?") ? "&" : "?") +
+      "before=" +
+      encodeURIComponent(cursor);
+  }
+  pages.reverse();
+  return {
+    messages: pages.flatMap((page) => page.messages).filter(originalMessage),
+    compactions: pages.flatMap((page) => page.compactions),
+  };
+}
+
+function useRuntimeHistory(
+  historyUrl: string | undefined,
+  live: RuntimeAgentChatMessage[],
+) {
+  const [saved, setSaved] = useState<Transcript>();
+  const prior = useRef<Transcript | undefined>(undefined);
+  const pending = useRef<AbortController | null>(null);
+  const [historyError, setHistoryError] = useState<Error | null>(null);
+  const [loadingHistory, setLoading] = useState(false);
+  const resetHistory = useCallback(() => {
+    pending.current?.abort();
+    prior.current = undefined;
+    setSaved(undefined);
+    setHistoryError(null);
+    setLoading(false);
+  }, []);
+  const refreshHistory = useCallback(
+    (reconnect = false) => {
+      if (!historyUrl) return;
+      pending.current?.abort();
+      const request = new AbortController();
+      pending.current = request;
+      setLoading(true);
+      readRuntimeAgentHistory(
+        historyUrl,
+        request.signal,
+        reconnect ? undefined : prior.current,
+      )
+        .then((result) => {
+          if (request.signal.aborted) return;
+          prior.current = result;
+          setSaved(result);
+          setHistoryError(null);
+        })
+        .catch((error) => {
+          if (!request.signal.aborted) setHistoryError(error);
+        })
+        .finally(() => {
+          if (!request.signal.aborted) setLoading(false);
+        });
+    },
+    [historyUrl],
+  );
+  useEffect(() => {
+    resetHistory();
+    refreshHistory(true);
+    return () => pending.current?.abort();
+  }, [resetHistory, refreshHistory]);
+  // Live tool updates and the in-flight reply win over persisted copies.
+  const messages = useMemo(() => {
+    if (!saved) return live.filter(originalMessage);
+    const ordered = new Map(saved.messages.map((m) => [m.id, m]));
+    for (const message of live)
+      if (originalMessage(message)) ordered.set(message.id, message);
+    return [...ordered.values()];
+  }, [saved, live]);
+  return {
+    messages,
+    compactions: saved?.compactions ?? [],
+    loadingHistory,
+    historyError,
+    refreshHistory,
+    resetHistory,
+  };
+}
+
 export function useRuntimeAgentChat({
   agent,
   body = {},
   resume = true,
+  historyUrl,
 }: {
   agent: RuntimeAgentConnection;
   body?: Record<string, unknown>;
   getInitialMessages?: null;
   resume?: boolean;
+  historyUrl?: string;
 }) {
   const [messages, setMessagesState] = useState<RuntimeAgentChatMessage[]>([]);
   const [isServerStreaming, setIsServerStreaming] = useState(false);
   const [isRecovering, setIsRecovering] = useState(false);
   const [error, setError] = useState<(Error & RuntimeAgentFailure) | null>(
     null,
+  );
+  const { resetHistory, refreshHistory, ...transcript } = useRuntimeHistory(
+    historyUrl,
+    messages,
   );
   const messagesRef = useRef(messages);
   const bodyRef = useRef(body);
@@ -477,6 +622,7 @@ export function useRuntimeAgentChat({
       }
 
       if (frame.type === "cf_agent_chat_clear") {
+        resetHistory();
         activeIdsRef.current.clear();
         replayingIdsRef.current.clear();
         disconnectedIdsRef.current.clear();
@@ -497,7 +643,14 @@ export function useRuntimeAgentChat({
         frame.type === "cf_agent_chat_messages" &&
         Array.isArray(frame.messages)
       ) {
-        let next = frame.messages as RuntimeAgentChatMessage[];
+        let next = (frame.messages as RuntimeAgentChatMessage[]).filter(
+          originalMessage,
+        );
+        if (!frame.messages.length) resetHistory();
+        else
+          refreshHistory(
+            frame.connect === true || next.length !== frame.messages.length,
+          );
         for (const [id, stream] of streamsRef.current) {
           // A pre-disconnect partial must not overwrite the saved answer.
           // If the turn is still active, its replay will rebuild the stream.
@@ -722,10 +875,12 @@ export function useRuntimeAgentChat({
       if (frame.done === true) {
         if (replayingIdsRef.current.has(id)) commitStream(id);
         finishStream(id);
+        refreshHistory();
       } else setIsServerStreaming(true);
     }
 
     function onOpen() {
+      refreshHistory(true);
       probeForResumableStream();
     }
 
@@ -762,7 +917,7 @@ export function useRuntimeAgentChat({
       agent.removeEventListener("error", onConnectionError);
       replayingIdsRef.current.clear();
     };
-  }, [agent, commitMessages, resume]);
+  }, [agent, commitMessages, resume, refreshHistory, resetHistory]);
 
   const sendMessage = useCallback(
     (message: { text?: string; parts?: RuntimeAgentChatPart[] }) => {
@@ -792,7 +947,7 @@ export function useRuntimeAgentChat({
             init: {
               method: "POST",
               body: JSON.stringify({
-                messages: nextMessages,
+                messages: historyUrl ? [userMessage] : nextMessages,
                 trigger: "submit-message",
                 ...bodyRef.current,
               }),
@@ -806,7 +961,7 @@ export function useRuntimeAgentChat({
         setError(runtimeAgentFailureError(null, "connection_interrupted"));
       }
     },
-    [agent, commitMessages],
+    [agent, commitMessages, historyUrl],
   );
 
   const stop = useCallback(() => {
@@ -832,6 +987,7 @@ export function useRuntimeAgentChat({
   }, [agent, commitMessages]);
 
   const clearHistory = useCallback(() => {
+    resetHistory();
     activeIdsRef.current.clear();
     replayingIdsRef.current.clear();
     disconnectedIdsRef.current.clear();
@@ -841,10 +997,11 @@ export function useRuntimeAgentChat({
     setIsServerStreaming(false);
     setIsRecovering(false);
     agent.send(JSON.stringify({ type: "cf_agent_chat_clear" }));
-  }, [agent, commitMessages]);
+  }, [agent, commitMessages, resetHistory]);
 
   return {
-    messages,
+    ...transcript,
+    refreshHistory,
     setMessages: commitMessages,
     sendMessage,
     stop,
@@ -1105,7 +1262,11 @@ import {
 
 function Chat(address: RuntimeConversationAddress) {
   const agent = useAgent(address);
-  const chat = useRuntimeAgentChat({ agent, body: { maxOutputTokens: 4000 } });
+  const chat = useRuntimeAgentChat({
+    agent,
+    historyUrl: "/" + address.basePath + "/history",
+    body: { maxOutputTokens: 4000 },
+  });
   return <ChatView chat={chat} />;
 }
 

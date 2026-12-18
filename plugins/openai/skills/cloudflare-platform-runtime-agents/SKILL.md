@@ -132,6 +132,22 @@ Narrowing tools does not erase earlier answers or results. Use a new
 conversation for a fresh context. Keep results short and avoid copying the
 transcript into instructions.
 
+For the full conversation, proxy GET
+`/_firecloud/agents/APP_AGENT/{instance}/history` with the same actor,
+binding and access checks as chat. Pass that URL as `historyUrl` to
+`useRuntimeAgentChat` from `cloudflare-platform-runtime-agent-light-client`.
+Render `chat.messages`. Optionally show a marker after each
+`chat.compactions[].toMessageId`. Keep the hook keyed by person and instance.
+`chat.loadingHistory`, `chat.historyError` and `chat.refreshHistory(true)`
+support loading, partial history and retry.
+
+Custom clients prepend chronological `messages` pages, following the returned
+`before` ID as an encoded query parameter until null. Restart on 409. Each
+page includes `compactions` with id, createdAt, fromMessageId and toMessageId.
+Socket snapshots and `get-messages` carry working context and can omit older
+turns. Skip synthetic `compaction_` IDs, merge live updates by message ID
+and submit only the new question. Never replay expanded history into a turn.
+
 To inspect a call, sign in as the App owner (administrator on an own
 server) and use your own test conversation. Send a GET through the same
 authenticated assistant proxy to
