@@ -1,6 +1,6 @@
 ---
 name: "cloudflare-platform-ai-service"
-description: "Generated-App text, decisions, document, vision and media AI through AI_PROXY; read only the task-specific contract."
+description: "Generated-App Live voice, text, decisions, document, vision and media AI through AI_PROXY; read only the task-specific contract."
 ---
 
 # Managed AI Service
@@ -40,6 +40,7 @@ this skill's directory. Read only the resources for the requested capability:
 | Generate or retrieve image, video, music or speech results                          | `references/media.md`: task discovery, billing/error handling, private result proxy and runtime-agent MCP tools; also read the selected modality below |
 | Generate or edit images                                                             | `references/images.md`                                                                                                                                 |
 | Generate video                                                                      | `references/video.md`                                                                                                                                  |
+| Talk with a person, share a screen or region, or delegate a spoken task to the App  | `references/live.md` for Firecloud cloud Live voice, browser events and cancellation                                                                   |
 | Generate music or speech                                                            | `references/audio.md`                                                                                                                                  |
 
 A text-only App needs the text contract, not the document or media recipes.
@@ -51,7 +52,7 @@ Use `AI_PROXY` for these AI operations. Creative generation such as
 `/v1/music/generate` or `/v1/videos/generate` belongs here; `MEDIA_SERVICE`
 handles media processing rather than those generation endpoints.
 
-- Keep AI calls in Worker routes; browser code calls the App's own route.
+- Live uses a dedicated same-origin browser module. Keep other AI calls in Worker routes; browser code calls the App's own route.
 - Do not call `env.AI.run(...)` from generated Apps or expose provider API keys.
 - Forward only signed runtime actor headers from the incoming request to every
   mutating managed AI call, job lookup and result retrieval. Use the auth skill's

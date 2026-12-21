@@ -27,7 +27,7 @@ argument order. Keep HTTP for streams, files, upgrades and forwarding.
 - Check `cloudflare-platform-bindings` for current preview/publish
   availability, then declare only the binding the app uses and type it in
   `Env`.
-- Keep managed-service calls in generated-app Worker routes. Browser code calls
+- Use the platform browser module for Live. Keep other managed-service calls in generated-app Worker routes. Browser code calls
   the app's same-origin route.
 - Load `cloudflare-platform-managed-service-auth` before any authenticated,
   mutating, user-owned, or spendy call. Forward only the signed actor headers
@@ -64,6 +64,7 @@ argument order. Keep HTTP for streams, files, upgrades and forwarding.
 
 | Need                                                                      | Binding                            | Load                                                                                                     |
 | ------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Live voice, selective sharing and App actions                             | `ai_service` with `live: true`     | `cloudflare-platform-ai-service`, resource `references/live.md`                                          |
 | Text, PDF reading, document conversion, image, video, or music generation | `ai_service` / `AI_PROXY`          | `cloudflare-platform-ai-service`                                                                         |
 | Embeddings or reranking                                                   | `semantic_service`                 | `cloudflare-platform-semantic-service`                                                                   |
 | Managed document ingest, search, or grounded chat                         | `knowledge_index`                  | `cloudflare-platform-knowledge-index`                                                                    |

@@ -13,6 +13,7 @@ integration contracts.
 
 | User needs                                                          | Start with                                                                                                                                                     |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live voice, shared view or spoken interaction with an App           | `cloudflare-platform-ai-service`, resource `references/live.md`.                                                                                               |
 | Generate, summarize, rewrite or understand content                  | `cloudflare-platform-ai-service` (`ai_service` / `AI_PROXY`), then only its task-specific reference for text, vision, documents, images, video or audio.       |
 | Search a document collection or answer questions with sources       | `cloudflare-platform-knowledge-index` (`knowledge_index`) for ingestion, indexing jobs, search and grounded chat.                                              |
 | A deliberate custom vector pipeline with its own filters or ranking | `cloudflare-platform-semantic-service` for embeddings/reranking, and `cloudflare-platform-data-storage` resource `references/retrieval.md` for `vector_index`. |
