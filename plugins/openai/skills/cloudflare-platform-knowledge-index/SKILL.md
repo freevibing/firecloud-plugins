@@ -46,6 +46,13 @@ GET    /v1/knowledge/jobs/:id     inspect a job
 GET    /v1/knowledge/stats        instance/indexing health
 ```
 
+On Firecloud's cloud every question is paid by the App's workspace, whoever
+asks it: a search costs $0.00075 for each index searched, and grounded chat adds
+the tokens its model uses. Firecloud holds the most a question may cost before
+searching. With an empty balance nothing is searched and the call answers `402`
+with a `code` and an `error`; show that message. Adding and reading documents is
+not charged.
+
 A search answers `{ chunks }`. Each chunk has its `text`, its `score` and
 `item: { key, name }`: the key and name of the document it comes from.
 

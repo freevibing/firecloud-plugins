@@ -673,8 +673,8 @@ Call `render_video` with `action: "render_video"`, default-export TSX `source`,
   lines. Loop the music or ask for it at the film's real length.
 - A 60-second film at 30 fps renders in about a minute and a half, whatever
   it shows: allow about 1.5 seconds of render per second of film, plus 60, up
-  to the 30-minute ceiling. A render that times out is refunded but returns nothing,
-  and the wait is lost. Check a short excerpt before the full render.
+  to the 30-minute ceiling. A render that times out returns nothing
+  and is charged for the time it ran. Check a short excerpt before the full render.
 
 The component receives local staged URLs in `assets`. This minimal 1280×720
 film has one scene with one spoken line:

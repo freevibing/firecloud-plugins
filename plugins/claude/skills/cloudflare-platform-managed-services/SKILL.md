@@ -33,8 +33,8 @@ argument order. Keep HTTP for streams, files, upgrades and forwarding.
   mutating, user-owned, or spendy call. Forward only the signed actor headers
   received on the incoming request.
 
-- Give each paid use its own binding (`ai_service`, `flow_binding`,
-  `semantic_service`, `sandbox_task` or `think_agent`) with a short
+- Give each paid use its own binding (`ai_service`, `browser_service`,
+  `flow_binding`, `semantic_service`, `sandbox_task` or `think_agent`) with a short
   `description` written for the builder, such as "Answers visitors' questions
   on the homepage". Two features that cost credits for different reasons get
   two bindings. A Flow's AI steps count toward its `flow_binding`.

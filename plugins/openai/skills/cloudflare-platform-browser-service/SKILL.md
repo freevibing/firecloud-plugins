@@ -47,6 +47,15 @@ if (!page.operationId || !page.traceId || (!markdown && !title)) {
 }
 ```
 
+Each `browser_service` binding is a paid use, at 0.4 credits per minute of browser time.
+Firecloud holds the cost of `maxBrowserMs` before the browser starts and then
+charges only the time the run took, so set `maxBrowserMs` to what the page
+needs. A run that never opened a browser costs nothing. With an empty balance no
+browser starts. A refused or failed call throws an `Error` with a numeric
+`status` and a string `code`: pass both on to the page, show the App's sign-in
+for `401` `runtime_actor_required`, the credits link for `402`
+`insufficient_runtime_credits`, and the plain message for any other `402`.
+
 Only public HTTPS navigation is accepted. Firecloud withholds raw CDP,
 cookies, HTTP credentials, arbitrary request headers, injected scripts, and
 unbounded results. Text/JSON is size-bounded. Screenshot/PDF output is returned

@@ -102,8 +102,10 @@ first model call; a `402` (`insufficient_runtime_credits`, `use_paused` or
 `daily_share_used`) therefore occurs before transcription.
 
 Successful responses include the selected route, aggregate usage, payer,
-reservation, and any billing settlement warning. A transcription failure releases/refunds the reservation and returns
-`document_ocr_failed` without a partial document. Tell users before the action
+reservation, and any billing settlement warning. A transcription failure returns
+`document_ocr_failed` without a partial document. The hold is returned, except
+for pages the model answered for with text past the output limit: those are
+charged, and the response carries their `usage`. Tell users before the action
 that unreadable page images will be sent to the selected AI model and may use
 credits.
 
@@ -180,7 +182,8 @@ missing pages.
    unfinished work and preserves completed pages. `needs_review` means a
    provider, reservation or refund outcome could not be confirmed. Do not
    recreate the import or retry a paid page: inspect its safe diagnostics first.
-   Transcriptions that hit the output limit fail; partial text is not published.
+   Transcriptions that hit the output limit fail and are charged each time;
+   partial text is not published.
 9. `POST /v1/documents/:id/cancel` stops further page processing; an in-flight
    provider request can still settle. `DELETE /v1/documents/:id` immediately
    revokes access and schedules deletion of the original and all page artifacts.

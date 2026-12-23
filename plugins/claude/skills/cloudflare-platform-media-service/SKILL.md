@@ -176,8 +176,9 @@ binding, and reuse `result.url` as a managed input. For chat, use the returned
 markdown. A `needs_review` job may already have used paid processing: retain
 the ID and report it for reconciliation, rather than submitting again. Credits
 are held up front from the clips' lengths, settled from the measured processing
-time up to that hold, and refunded on confirmed failure. The catalog's ceiling
-is the most any job can hold.
+time up to that hold, and refunded on confirmed failure. A render that times
+out, fails in its own code, is cancelled or makes too large a file is charged
+for the seconds it ran. The catalog's ceiling is the most any job can hold.
 
 ## Edit and transcribe existing media
 
@@ -240,8 +241,10 @@ so set both for an edit longer than about five minutes. Read the
 action catalog for the current source, segment, patch, size and duration limits.
 
 Both actions hold credits from their sources' lengths and settle from the
-sandbox seconds used, plus the minutes of speech transcribed. A failed job is refunded and its
-`error.message` says what to change, for example a time past the end of a source.
+sandbox seconds used, plus the minutes of speech transcribed. A failed job is
+refunded, unless it timed out, was cancelled or made too large a file: then the
+seconds it ran are charged. Its `error.message` says what to change, for example
+a time past the end of a source.
 
 For continuity, first generate each clip through `AI_PROXY` or `generate_ai_video`.
 Read the selected model's schema and use only supported image, audio and video
