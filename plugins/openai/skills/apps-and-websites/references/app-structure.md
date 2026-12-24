@@ -134,6 +134,7 @@ components and keep server code focused on API/routes.
 // /app/src/client.tsx
 import { createRoot } from "react-dom/client";
 import { App } from "./components/App";
+import "./theme.css";
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(<App />);

@@ -51,9 +51,34 @@ For a public website, landing page or shareable article, first read the
 public pages section of `references/app-structure.md`. Serve the page's words,
 links and metadata in the initial HTML. Keep private and transactional URLs
 out of search and previews. For a client-rendered App, `public/index.html` is the shell. `src/client.tsx` owns
-`window.__firecloudSetTheme`; there is no theme module or hook to import. Inherit
-`var(--app-background)` and `var(--app-foreground)` and keep both themes readable,
-phone first.
+`window.__firecloudSetTheme`; there is no theme module or hook to import. Keep
+both themes readable, phone first.
+
+### The App's Style
+
+`src/theme.css` holds the App's Style: a few variables, with light and dark
+values. The person changes the look of the whole App by picking another Style,
+which rewrites those values, so take every colour, font, corner, shadow and gap
+from them, in every file and in inline styles too:
+
+| Variable                                                   | For                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------- |
+| `--app-background`, `--app-foreground`                     | the page and its text                                   |
+| `--app-card`, `--app-shadow`, `--app-corner`               | cards, panels, dialogs                                  |
+| `--app-accent`, `--app-on-accent`                          | main buttons, links, what is chosen; and text on it     |
+| `--app-muted`, `--app-line`, `--app-field`                 | quiet text, thin lines, the inside of fields            |
+| `--app-button-corner`                                      | corners of buttons and fields                           |
+| `--app-space`                                              | the usual gap; others with `calc(var(--app-space) * 2)` |
+| `--app-font`, `--app-heading-font`, `--app-heading-weight` | lettering                                               |
+
+Make another shade with `color-mix(in srgb, var(--app-accent) 15%, var(--app-card))`.
+Write a fixed colour only where its meaning is fixed, such as an error or a chart.
+Asked for another look, change the values in `src/theme.css`, for light and for
+dark, and keep their names and the `Style:` line. Fit the first values to the App.
+
+An older App has no `src/theme.css`. When asked to give it a Style, create the
+file with these variables from its present look, import it before its other CSS,
+and use them in place of the fixed values throughout.
 
 `firecloud.json` declares intent, not Wrangler configuration. The platform serves
 static assets and SPA fallback; `/api/*` defaults to Worker-first. A static page
