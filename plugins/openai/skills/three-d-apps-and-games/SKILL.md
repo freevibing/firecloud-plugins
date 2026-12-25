@@ -18,8 +18,8 @@ Also load `cloudflare-platform-data-storage` for scores or saves (D1),
 texture or audio files, and `testing-playwright` before writing tests.
 
 For cinematic lighting, believable motion, materials or rendering defects,
-look for `firecloud-3d-graphics` in the available skills. If absent and
-`discover_skills` is available, search by effect, then read only the relevant
+look for `firecloud-3d-graphics` in the available skills. If it is absent and
+you can search for more skills, search by effect, then read only the relevant
 recipe and example from the returned version. Continue here when unavailable.
 
 ## 1. The dependency set that builds
@@ -739,9 +739,8 @@ songs    menu (45 seconds) + play (90 seconds) + game-over (20 seconds)
   mood, tempo, instruments, "steady energy, no intro, no outro, no fade so it
   loops cleanly, instrumental only". A menu track is calmer than the play
   track; a game-over track is short and does not loop.
-- Store the result with the game: `attach_app_managed_ai_asset`
-  (`appHandle`, `resultId`, `desiredPath: "public/music/play.mp3"`,
-  `expectedWorkspaceFingerprint`). Never move audio bytes through chat or
+- Store the result with the game, as a file such as `public/music/play.mp3`;
+  `assets-and-media` says which tool copies a generated result. Never move audio bytes through chat or
   text-file tools. Names: `menu.mp3`, `play.mp3`, `gameover.mp3`.
 - Declare the files on the card so the hub, the service worker and the tests
   know about them:
@@ -835,8 +834,8 @@ async function openMenu(page: Page) {
 - The test browser renders on a CPU at about one frame per second: wait up to
   30 s for the menu, switch quality to Low before playing, and assert visible
   outcomes (HUD text, overlays) rather than timing.
-- Run with `run_app_tests` (external owner) or `platform_run_child_app_tests`
-  (runtime child builder). Give the whole suite a `timeoutMs` budget up to
+- Run the saved suite as `testing-playwright` says; an App's own assistant that
+  builds child Apps uses `platform_run_child_app_tests`. Give the whole suite a `timeoutMs` budget up to
   720000 (12 minutes). Inspect the complete result, including `notRun` if the
   budget is reached; use `pattern` to select files when a suite exceeds it.
   For child tests, poll `platform_get_child_app_test_status` until terminal;
@@ -857,7 +856,7 @@ async function openMenu(page: Page) {
   budget (`page.request.post(url, { data, timeout: 150_000 })`) and rely on
   the tool's `timeoutMs` for the whole file.
 - Tests run against the workspace files as they are now, never against the
-  last preview: push your edits first. The other way round, `publish_app`
+  last preview: push your edits first. The other way round, publishing
   refuses a preview older than the workspace, so preview again before
   publishing.
 - Preview smoke screenshots are the visual check: look at light and dark.

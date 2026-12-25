@@ -37,17 +37,19 @@ now, or follows the iPhone steps, it stays away on this address.
 
 ## Placing it
 
-In this chat, call `add_install_part`. It writes the file under the App's root
-and leaves it alone when it differs from the tested one. Do not retype the
-source, and do not write install prompt or Add to Home Screen code by hand.
+Call `add_install_part` with the App's `appHandle`, and `workspaceFingerprint` from
+`get_app_workspace_state` as `expectedWorkspaceFingerprint`. It writes the file under the App's root and leaves it alone when it differs from the tested one.
+
+Without Firecloud's tools, copy the file from the end of this skill, unchanged,
+to the path given above it.
+
+Do not retype the source, and do not write install prompt or Add to Home Screen
+code by hand.
 
 Call it also when the App has the part already. A copy placed before the part
 last changed may lack something, and the tool names what: call it again with
 `replace: true` to put the tested file in its place. A change made inside the
 file is lost, so keep the App's own changes in its pages and stylesheet.
-
-A builder without that tool copies the file from the end of this skill,
-unchanged, to the path given above it.
 
 ## The part
 

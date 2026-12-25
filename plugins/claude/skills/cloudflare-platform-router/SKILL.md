@@ -1,55 +1,75 @@
 ---
 name: "cloudflare-platform-router"
-description: "Resolve App architecture choices: saved data versus realtime, source versus runtime files, jobs versus Flows, and AI calls versus agents."
+description: "Choose between similar options: D1, KV or browser storage; source or uploaded files; Queue, Workflow, Flow or event; AI call, search or assistant."
 ---
 
-# Choose an App architecture
+# Choose between similar options
 
-Use this when more than one primitive could satisfy the feature. Start from
-what must be saved, coordinated, called or run later, and inspect the App's
-existing manifest and `Env`. The compact `cloudflare-platform-native` router
-already identifies ordinary capabilities; do not reload every service guide.
+Use this when two capabilities could both do the job. When you already know what the App
+needs, `cloudflare-platform-native` names the skill to load. Look at the App's manifest and
+`Env` first: it may already have what you need.
 
-`cloudflare-platform-bindings` owns current preview/publish availability and
-manifest options. A product existing on Cloudflare does not make its raw
-binding available to a Firecloud App. Do not choose unavailable infrastructure
-as an implementation or imitate it locally.
+A product that exists on Cloudflare is not therefore available to an App.
+`cloudflare-platform-bindings` says what is. Do not choose something unavailable, and do not
+imitate it in the App.
 
-## State and files
+## Where to keep data
 
-| Decision                                                           | Choose and read                                                                                                                                                                    |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Saved records shared across devices, with ordinary reads and edits | D1 and same-origin HTTP; `cloudflare-platform-data-storage`. Sharing alone does not require WebSockets.                                                                            |
-| Live updates, presence, rooms, games or ordered collaboration      | One Durable Object per coordinated entity; `cloudflare-platform-realtime` and its named room starter. Persist critical state and recover after hibernation.                        |
-| Strong consistency for one entity without live updates             | Durable Object storage with `fetch()` handlers; `cloudflare-platform-data-storage`, resource `references/storage-options.md`.                                                      |
-| Low-write, eventually consistent configuration or cache            | KV; the same storage-options reference. Avoid it for concurrent edits that must immediately agree.                                                                                 |
-| Non-secret settings that vary by environment                       | `app_config`; `cloudflare-platform-bindings`, resource `references/provider-examples.md`.                                                                                          |
-| Authored files shipped with this source revision                   | Source Assets under `/app/public`, then immutable deployment assets; `assets-and-media`. No R2 binding is needed just to serve them.                                               |
-| Files uploaded or generated after deployment                       | R2 or a managed image/video library; `cloudflare-platform-data-storage` for files, `cloudflare-platform-media-libraries` for media operations. Keep these out of the build bundle. |
+| If the data is                                                   | Choose                                       | Because                                                                            |
+| ---------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Records people read and change, also from several devices        | D1, over the App's own HTTP routes           | Sharing alone needs no WebSockets.                                                 |
+| Changing live between people: rooms, presence, games             | One Durable Object for each room or document | It puts changes in order. Save what matters, because it sleeps and wakes.          |
+| One thing that must always be consistent, without live updates   | Durable Object storage behind `fetch()`      | All reads and writes of that thing go through one place.                           |
+| Settings or a cache, written rarely                              | KV                                           | Changes take a while to show everywhere, so not for edits that must agree at once. |
+| A setting that differs between preview and published, not secret | `app_config`                                 | It changes without changing the code.                                              |
+| Only a preference of this browser                                | Browser storage                              | It may be lost. Never keep shared data there or in the Worker's memory.            |
 
-Never make process-local memory or browser storage authoritative for shared
-App data. Browser storage is suitable for disposable UI preferences.
+D1, KV and Durable Object storage: `cloudflare-platform-data-storage`, with the last two in
+its `references/storage-options.md`. Live rooms: `cloudflare-platform-realtime`. `app_config`:
+`cloudflare-platform-bindings`, resource `references/provider-examples.md`.
 
-## Work and integration
+## Where to keep files
 
-| Decision                                                              | Choose and read                                                                                                                                     |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stateless API or UI with an API                                       | Worker routes and the App scaffold; `apps-and-websites`.                                                                                            |
-| Retryable asynchronous message processing                             | A Queue and its JSON-first producer facade; `cloudflare-platform-data-storage`, resource `references/queues.md`.                                    |
-| Request one approved durable, multi-step process and track its result | Firecloud Flow through `flow_binding`; `cloudflare-platform-service-bindings`. Raw Workflow bindings are refused.                                   |
-| The App's own long work, step by step, until it is done               | The App's own Workflow through `app_workflow`; `cloudflare-platform-bindings`, resource `references/app-workflows.md`.                              |
-| Announce a committed change without choosing a receiver               | Declared App events; `apps-and-websites`, resource `references/app-integration.md`.                                                                 |
-| Expose this App's operations or forward another App's MCP tool        | The same App integration reference. A real MCP server uses the manifest and needs no AI agent.                                                      |
-| Inference, document search or an assistant                            | `cloudflare-platform-ai-agents` resolves the distinction and routes to the owning contract.                                                         |
-| Email, media processing, bounded compute or browser actions           | `cloudflare-platform-managed-services`, then only its selected service.                                                                             |
-| End-user image/video sharing                                          | `cloudflare-platform-content-moderation` and `cloudflare-moderated-user-media-starter`; offer moderation, obtain consent and disclose credit costs. |
-| Private child Apps created for end users                              | `cloudflare-platform-runtime-agents` and `cloudflare-mini-app-creator-starter`; use the real Platform MCP child-App capability.                     |
+- **Written with the App and the same for everyone**: files under `/app/public`. They need no
+  storage binding. See `assets-and-media`.
+- **Uploaded or made after publishing**: R2, or a managed picture or video library when they
+  need resizing or playback. Never put them in the build. See
+  `cloudflare-platform-data-storage` and `cloudflare-platform-media-libraries`.
 
-For credentials or external connections, follow the gated boundary in
-`cloudflare-platform-native`; never put credentials in App source. Raw database
-connection strings and mTLS profiles are unavailable to generated Apps.
-`cloudflare-platform-service-bindings` owns supported service access.
+## How to run work that takes time
 
-For exact external APIs or limits, use `apps-and-websites` resource
-`references/debug-and-browse.md` to look up current documentation. External
-Cloudflare documentation does not expand Firecloud's binding availability.
+| If the work is                                           | Choose                                 | Read                                                          |
+| -------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------- |
+| Many small messages that may be tried again              | A Queue                                | `cloudflare-platform-data-storage`, `references/queues.md`    |
+| The App's own long job, step by step, until it is done   | The App's own Workflow, `app_workflow` | `cloudflare-platform-bindings`, `references/app-workflows.md` |
+| An approved Firecloud process whose result the App needs | A Flow, `flow_binding`                 | `cloudflare-platform-service-bindings`                        |
+| Telling others that something happened, whoever listens  | An App event                           | `apps-and-websites`, `references/app-integration.md`          |
+
+A raw `workflow` binding is refused.
+
+## AI call, search or assistant
+
+- **One answer to one request**: an AI call, `cloudflare-platform-ai-service`.
+- **Answers from a set of documents**: `cloudflare-platform-knowledge-index`.
+- **A conversation that remembers and uses tools**: an assistant,
+  `cloudflare-platform-runtime-agents`.
+- **Other programs using this App**: its own MCP tools, which need no AI at all;
+  `apps-and-websites`, resource `references/app-integration.md`.
+
+`cloudflare-platform-ai-agents` compares these in more detail.
+
+## Ready-made starting points
+
+- Visitors share pictures or video: `cloudflare-moderated-user-media-starter`, with
+  `cloudflare-platform-content-moderation`. Offer moderation, get the owner's yes and say what
+  it costs.
+- An App that makes private Apps for its users: `cloudflare-mini-app-creator-starter`, with
+  `cloudflare-platform-runtime-agents`. It uses the real child-App tools.
+- A live room: the room starter named in `cloudflare-platform-realtime`.
+
+## What generated Apps cannot have
+
+Raw database connection strings and mTLS profiles are unavailable. Credentials never go into
+App code; `cloudflare-platform-native` says what to do instead. Cloudflare's own documentation
+does not widen what Firecloud offers. To look up an outside API, use `apps-and-websites`,
+resource `references/debug-and-browse.md`.

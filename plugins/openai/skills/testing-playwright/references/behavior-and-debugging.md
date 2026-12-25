@@ -4,9 +4,8 @@
 
 Collect failure diagnostics with the available tools; do not ask the person to
 inspect DevTools or paste logs. For active diagnosis and temporary instrumentation,
-read the `apps-and-websites` resource `references/debug-and-browse.md` with
-`read_skill_resource` (or open it in that skill's filesystem directory). It owns
-the isolated debug-session, evidence, promotion and cleanup loop. Use these
+read the `apps-and-websites` resource `references/debug-and-browse.md`. It owns
+the debugging loop. Use these
 assertion recipes for regression checks after the fix.
 
 ## Behavioral tests only

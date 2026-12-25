@@ -1,6 +1,6 @@
 ---
 name: "cloudflare-platform-service-bindings"
-description: "How a generated App reaches Firecloud's services and other Apps: Firecloud binding types, never raw service or Workflow bindings."
+description: "Connect an App to other services and Apps: people's own accounts such as Google Calendar, Slack or Notion, outside APIs, another App, and Firecloud's own services. Use Firecloud binding types, never raw service or Workflow bindings."
 ---
 
 # Service Bindings

@@ -38,19 +38,20 @@ Add the binding to `/app/firecloud.json`:
 { "bindings": [{ "type": "notifications", "name": "NOTIFICATIONS" }] }
 ```
 
-In this chat, call `add_notifications_part`. It writes both files under the
-App's root and leaves a file alone when it differs from the tested one. Do not
-retype the source, and do not write permission, push subscription or service
-worker code by hand.
+Call `add_notifications_part` with the App's `appHandle`, and `workspaceFingerprint` from
+`get_app_workspace_state` as `expectedWorkspaceFingerprint`. It writes both files under the App's root and leaves a file alone when it differs from the tested one.
+
+Without Firecloud's tools, copy the files from the end of this skill, unchanged,
+to the paths given above them.
+
+Do not retype the source, and do not write permission, push subscription or
+service worker code by hand.
 
 Call it also when the App has the part already. A copy placed before the part
 last changed may lack something, and the tool names what: call it again with
 `replace: true` to put the tested files in their place. A change made inside
 the files is lost, so keep the App's own changes in its pages, server and
 stylesheet.
-
-A builder without that tool copies the files from the end of this skill,
-unchanged, to the paths given above them.
 
 ## Where the offer goes
 

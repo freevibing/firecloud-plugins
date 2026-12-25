@@ -36,16 +36,15 @@ any speech, text, product state, timing and ending. Verify which media the
 reviewer actually received. Disclose any inspection you could not perform.
 Return completed work even if a different deliverable remains blocked.
 
-## Approval card and pricing
+## Approval and pricing
 
-Use `ask_question` with the optional `videoPlan` on a priced proposal. Supply
-`title`, `format` (destination, aspect and duration), `script` (omit for silence)
-and `shots` (a concise visual summary, grouping material as useful). Put the paid choices first and supply
-`videoPlan.mediaCredits` as an array of their numeric totals, one per paid
-choice in order. The buttons add those prices automatically. Keep the option
-names free of prices. For a single talking take put that option first, set
-`videoPlan.onCamera` to true and put only the exact words in script. Keep
-directions in shots. A written change needs a new priced choice. State that normal chat and code charges are separate. A
+Put the priced proposal to the person in your reply and wait for the answer. Give
+its title, format (destination, aspect and duration), script (leave it out for
+silence), a short summary of the shots, and the total price of each choice, paid
+choices first. A written change needs a new priced choice. State that normal chat
+and code charges are separate.
+
+A
 different idea needs a revised plan and quote. Keep the decline choice last.
 For a silent product-only spot skip model discovery. Use the existing App.
 Do not rebuild it, deploy it or update its preview. Price before capturing.
@@ -93,7 +92,7 @@ component cannot be priced, offer a priced scope that leaves it out.
 
 ## Optional capture of a stationary phone card
 
-Call `mcp.platform_record_app_video` inside execute with the checked workspace
+Call `mcp.platform_record_app_video` with the checked workspace
 fingerprint as in `app-video.md`. For portrait use a viewport of 390 × 844,
 `{pointer:false, detail:true}` and `director.click(locator)`. The recorder uses
 a real touch event. Focus on the relevant control, pause briefly, tap once,

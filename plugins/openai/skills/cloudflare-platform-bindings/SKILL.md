@@ -124,20 +124,20 @@ usually need `["/*"]`.
 - Realtime or Durable Objects: `cloudflare-platform-realtime` covers exports,
   fetch-based stubs and explicit `websocket_routes`.
 - AI, email, media, files, search, compute or browser work:
-  `cloudflare-platform-managed-services` routes to the specific service.
+  `cloudflare-platform-native` names the skill of each service, and
+  `cloudflare-platform-managed-services` has the rules they share.
 - Scoped external HTTP or approved Flow commands:
   `cloudflare-platform-service-bindings`.
 - The App's own long work, step by step: read
-  `read_skill_resource({ name: "cloudflare-platform-bindings", path: "references/app-workflows.md" })`.
+  this skill's `references/app-workflows.md`.
 - MCP tools, app events, inputs and skills: read
-  `read_skill_resource({ name: "apps-and-websites", path: "references/app-integration.md" })`.
+  the `apps-and-websites` resource `references/app-integration.md`.
 - Managed assistant loops or child-App creators:
   `cloudflare-platform-runtime-agents`.
 
 For additional binding options, Queue handler examples, request-guard challenges
-or runtime metadata, read
-`read_skill_resource({ name: "cloudflare-platform-bindings", path: "references/provider-examples.md" })`.
-In a filesystem installation, open the same relative path inside this skill.
+or runtime metadata, read this
+skill's `references/provider-examples.md`.
 Do not load every provider example just to declare a resource covered above.
 
 Keep `*_CONFIG`, credentials and the runtime metadata's `appIdentity` on the

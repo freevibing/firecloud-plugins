@@ -190,7 +190,7 @@ missing pages.
    Background generation checks prevent cancelled or deleted work from becoming
    ready. Keep the App's own import state and user-facing retry/cancel controls.
 
-The direct Platform MCP tools `get_app_document_job` (`appHandle`, `jobId`,
+The tools `get_app_document_job` (`appHandle`, `jobId`,
 optional `after`) and `cancel_app_document_job` (`appHandle`, `jobId`) let the App
 owner inspect or stop a job. Diagnostics page through at most 50 page states and
 include credit totals and stable error codes; they never return document text,

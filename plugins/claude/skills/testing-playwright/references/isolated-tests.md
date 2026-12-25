@@ -11,7 +11,7 @@ before finishing; inline checks supplement that coverage.
 
 ## Sign in through platform test auth
 
-`run_app_tests` uses fresh runtime data and browser sessions, separate from the
+A test run uses fresh runtime data and browser sessions, separate from the
 user's live preview. It injects short-lived values into
 `process.env.FIRECLOUD_TEST_AUTH_CONTEXT`,
 `process.env.FIRECLOUD_TEST_AUTH_SIGNATURE`, and
@@ -156,16 +156,15 @@ preview user and App MCP caller. A returned reference does not retain its test
 resource after cleanup. Create persistent presentation/media inputs through the
 appropriate owned media operation, not inside disposable verification runs.
 
-When saving a suite, finish test-file edits before the final preview because the deployment guard
-compares the whole workspace. After loading this testing guidance,
-`run_app_tests` is a direct tool; call it with `{ root: "/app" }`. It is also
-available as `tools.run_app_tests` inside `execute`. No prior
-preview is required. This builds an isolated test environment, so do not point it
-at the user's preview URL. Passing tests do not update the user's preview. Keep
-the separate final `preview_app` build for the person to use; reuse unchanged
-checks instead of running duplicate suites.
+When saving a suite, finish test-file edits before the final preview because the
+deployment guard compares the whole workspace. Run it with `run_app_tests` and
+`root: "/app"`. No prior preview is required: it builds an isolated test
+environment, so do not point it at the user's preview URL. Passing tests do not
+update the user's preview. Keep the separate final `preview_app` build for the
+person to use; reuse unchanged checks instead of running duplicate suites.
 
 Failure diagnostics include page URL/title/body text, interactive elements,
 observed WebSocket URLs and captured WebSocket transcripts. If a realtime client
 sends `join` but never receives the matching domain-specific server message, fix
 the protocol rather than loosening the assertion. Keep console-error checks on.
+

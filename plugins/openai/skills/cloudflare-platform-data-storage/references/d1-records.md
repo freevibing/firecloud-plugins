@@ -38,17 +38,14 @@ written data, dropping that table would lose it. For changes to existing data,
 read this skill's `references/storage-and-migrations.md` and keep applied
 files immutable. Add a new numbered migration instead.
 
-Prove the schema change in `execute` with these two host calls. Set `upSql` to
-the CREATE above and `downSql` to the DROP, then return the result:
+Prove the schema change with the migration test. `upSql` is the CREATE above and
+`downSql` the DROP.
 
-```javascript
-await tools.prepare_migration_test({ baseSchemaSql: "", sampleDataSql: "" });
-return await tools.run_migration_test({ upSql, downSql });
-```
+1. `prepare_app_migration_test({ appHandle, baseSchemaSql: "", sampleDataSql: "" })`
+2. `run_app_migration_test({ appHandle, upSql, downSql })`
 
-Require a passing result. An external Platform MCP client calls
-`prepare_app_migration_test` and `run_app_migration_test` with the same SQL inputs
-plus `appHandle`. These calls use a throwaway database, not the App's records.
+Require a passing result. The test uses a throwaway database, not the App's records.
+
 A migration file may contain
 any SQL the database accepts, including renames, drops, triggers and `CHECK`;
 a file that fails stops the build with the database's own error.

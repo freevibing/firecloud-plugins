@@ -24,17 +24,10 @@ not authoritative App data.
 | Durable workflows                                      | Activate `cloudflare-platform-service-bindings` for Firecloud Flow.                                                                                                                                   |
 | Vector search or document retrieval                    | Read `references/retrieval.md`.                                                                                                                                                                       |
 
-In Firecloud chat, use the exact resource name and path:
+Read `skill://firecloud/platform/cloudflare-platform-data-storage/references/d1-records.md` with `read_skill`. In a
+filesystem installation, open that path inside this skill's directory.
 
-```javascript
-read_skill_resource({
-  name: "cloudflare-platform-data-storage",
-  path: "references/d1-records.md",
-});
-```
-
-A resource belongs to this skill; it is not a workspace file. In a filesystem
-skill installation, open that relative path inside the skill's directory.
+A resource belongs to this skill; it is not a workspace file.
 
 ## Binding and verification
 
@@ -51,6 +44,6 @@ server-authorized session. Public link access is not authenticated private acces
 
 Verify a mutation, reload and a second independent browser context against the
 same collection, then verify edits and deletion also persist. A preview build
-alone does not establish persistence. Use `run_app_tests` for isolated checks;
-load `testing-playwright` if its tool contract is not sufficient. For existing
+alone does not establish persistence: `testing-playwright` shows the isolated
+tests that do. For existing
 schema changes, read this skill's `references/storage-and-migrations.md`.

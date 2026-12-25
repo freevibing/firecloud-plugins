@@ -1,6 +1,8 @@
 # App integration: operations, events, inputs and skills
 
-Load this reference when the App exposes stable operations through MCP, events or inputs, connects to another App, or shares domain guidance between assistants and external clients. A database alone does not require an AI assistant.
+Read this when another App, a Flow or an assistant should use this App, when this App
+should use another, or when several assistants need the same written guidance. A database
+alone does not call for an AI assistant.
 
 ## Choose the integration
 
@@ -8,10 +10,10 @@ For binding availability, use `cloudflare-platform-bindings`. Add only the
 capability the App needs:
 
 - AI, email, media, files, search, compute or browser work:
-  `cloudflare-platform-managed-services`, then its focused service skill.
+  the service's own skill, which `cloudflare-platform-native` names, with the
+  shared rules in `cloudflare-platform-managed-services`.
 - Managed AI assistants, tools/MCP connections or private child-App creators:
-  `cloudflare-platform-runtime-agents`. Use its declared peer versions and
-  signed runtime actor/config contract; an App MCP server alone needs no Think
+  `cloudflare-platform-runtime-agents`. An App MCP server alone needs no Think
   binding or client agent SDK.
 - An approved Flow command with a needed result: a quota-bounded `flow_binding`
   through `cloudflare-platform-service-bindings`. Events are past-tense facts
@@ -24,7 +26,21 @@ service skill requires. The generated App must not request raw `env.AI`.
 
 ## Expose App operations through MCP
 
-If the app should be callable by another app through MCP, do not create a custom `/api/mcp` JSON API and do not hand-write a `POST /mcp` JSON-RPC switch. Declare a top-level `mcpServer` with `enabled: true`, `path: "/mcp"`, `"access": { "mode": "owner_private" }`, and tools. The `access` value must be an object; never write `"access": "public"` or any other string shorthand. Use `owner_private` for same-owner app-to-app, orchestrator, builder-agent, and Flow use. Only when the owner explicitly asks for public external MCP access, use `"access": { "mode": "public_oauth", "allowExternalOAuth": true }`; Firecloud supplies discovery, OAuth, PKCE, tokens, and exact resource validation, so generated app code must not implement an OAuth route or token store. For app-owned behavior use route-backed `tools[].handler` entries and implement only the handler routes as normal Worker `POST` routes that receive `{ tool, arguments, caller, target }`. The platform supplies the real MCP `server/discover`, `tools/list`, and `tools/call` protocol at `/mcp` for preview and published apps.
+To let another App, a Flow or an assistant call this App, declare `mcpServer` in
+`firecloud.json` and write one `POST` route for each tool. Firecloud supplies the MCP
+protocol itself (`server/discover`, `tools/list`, `tools/call`) at `/mcp`, in preview and
+when published. So write no `/api/mcp` API and no JSON-RPC handler of your own.
+
+- `enabled` is `true` and `path` is `"/mcp"`.
+- `access` is an object, never a string such as `"public"`:
+  - `{ "mode": "owner_private" }` serves the owner's own Apps, Flows, orchestrator and
+    builder agents. Use it by default.
+  - `{ "mode": "public_oauth", "allowExternalOAuth": true }` opens the App to outside MCP
+    clients. Use it only when the owner asks for that. Firecloud supplies discovery, OAuth,
+    PKCE, tokens and exact resource validation, so write no OAuth route or token store.
+- `tools` lists the operations. Each `handler` is a normal Worker `POST` route that
+  receives `{ tool, arguments, caller, target }`. Add `requiredScopes` to a tool when an
+  outside client should need more than general access to call it.
 
 A route-backed tool names an absolute App path as its `handler`:
 
@@ -50,21 +66,95 @@ A route-backed tool names an absolute App path as its `handler`:
 }
 ```
 
-Firecloud calls that route server-side with `POST` and the envelope. Before trusting it, require `X-Firecloud-Mcp-Invocation: 1` and answer 403 without it: Firecloud strips reserved `X-Firecloud-Mcp-*` headers from ordinary App requests and sets this one only after MCP authorization, so a JSON body or a signed-in browser session proves nothing. Take ownership and provenance from the verified `caller`, never from an author or maker named in `arguments`; an `app_identity` caller is an App with no human maker. Validate the arguments, keep secrets out of the result, and return plain JSON, which Firecloud wraps as MCP text content.
+Firecloud calls that route from its own servers with this body:
+
+```json
+{
+  "tool": "add_item",
+  "arguments": { "name": "Milk" },
+  "caller": { "actorType": "app_user", "actorId": "..." },
+  "target": { "runtimeAppId": "published:my-app", "agentName": "..." }
+}
+```
+
+In the route:
+
+- **Check the call first.** Require the header `X-Firecloud-Mcp-Invocation: 1` and answer 403
+  without it. Firecloud removes reserved `X-Firecloud-Mcp-*` headers from ordinary requests
+  and sets this one only after MCP authorization. A JSON body or a signed-in browser
+  session proves nothing.
+- **Take the owner from `caller.actorId`**, which is verified, never from an author or maker
+  named in `arguments`. An `actorType` of `runtime_app`, or `app` on an own server, is an App
+  with no human maker. `caller.credential` is `app_identity` when an App vouched for itself.
+- **Check access to the thing asked for**, not only to the tool. When something is reused,
+  keep the App it came from and its original creator.
+- **Validate the arguments**, and keep secrets out of the result.
+- **Return plain JSON.** Firecloud wraps it as MCP text content. An MCP result such as
+  `{ "content": [{ "type": "text", "text": "..." }] }` works too.
+- **To call a managed service**, forward the signed actor headers. The caller's cookies and
+  bearer tokens never reach the route, and its scopes stay as narrow as they were.
 
 ```ts
 if (request.headers.get("X-Firecloud-Mcp-Invocation") !== "1")
   return new Response("Use the MCP endpoint", { status: 403 });
 ```
 
+## Check the MCP server
+
+When the preview is ready, call it yourself from an App test. Do not use a browser `GET`, and
+do not ask the person to run it:
+
+```ts
+await fetch("https://YOUR-APP.example/mcp", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    "MCP-Protocol-Version": "2026-07-28",
+    "Mcp-Method": "server/discover",
+  },
+  body: JSON.stringify({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "server/discover",
+    params: {
+      _meta: {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": {
+          name: "smoke-test",
+          version: "1",
+        },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      },
+    },
+  }),
+}).then((r) => r.text());
+```
+
+1. Send `server/discover`, then `tools/list`, then one `tools/call`. Change `Mcp-Method` each
+   time, and add `Mcp-Name` with the tool's name for the call.
+2. If the answer is the App's own page or `Not found`, Firecloud is not handling the address.
+   Check `mcpServer.enabled`, `mcpServer.path` and the address you called. Do not write a second
+   MCP server in the App.
+
+This request only tests the connection. App code that calls MCP uses the official client, as
+the skill `cloudflare-platform-runtime-agents` shows in `references/calling-other-apps.md`.
+
 ## Declare events, inputs and App skills
 
-For stateful or actionable apps, make composability the default unless the user asks for an isolated/static app. In `/app/firecloud.json`, expose:
+When an App keeps data or does things, let the rest of Firecloud use it, unless the person
+asks for an isolated or static App. Declare in `/app/firecloud.json`:
 
-- `mcpServer.tools` for stable app operations an agent or another app may call.
-- `appEvents` for important mutations the app emits, such as `entry.created`, `order.paid`, or `file.uploaded`.
-- `appInputs` for commands the rest of Firecloud can deliver, usually backed by an app MCP tool through `adapterKind: "app_mcp_tool"`.
-- `appSkills` to import reusable domain packages; select their audiences as described below. Existing inline entries remain supported.
+- `mcpServer.tools`: stable operations an assistant or another App may call.
+- `appEvents`: important changes the App announces, such as `entry.created`, `order.paid`
+  or `file.uploaded`.
+- `appInputs`: commands the rest of Firecloud can deliver, usually carried out by one of the
+  App's own MCP tools through `adapterKind: "app_mcp_tool"`.
+- `appSkills`: written guidance about the App's subject. The next section says how to choose
+  who reads it. Existing inline entries keep working, on own servers from runtime 1.90.0.
+
+Optional fields help the reader: `description` on an event, `sideEffectSummary` on an input
+("Creates a guestbook entry.") and `exampleTaskPrompts` on a skill.
 
 Example:
 
@@ -193,13 +283,12 @@ authorized entries or named sets from that source; do not invent keys or search
 unrelated private registries. Set membership expands at build time. A consumer
 cannot name a set that was not imported into the catalogue.
 
-When the builder offers `discover_skills`, use `target: "app"` with the requested
-capability to show the customer eligible package keys, versions and files. Keep
-their private packages. Copy each chosen package's `pins` entry into its registry
-source, e.g. `{"id":"library","type":"registry","pins":{"guide":"<returned SHA-256>"}}`.
-Select its exact key in `appSkills` and only the requested consumers. On updates
-compare file hashes, explain the changed files and preserve old pins unless the
-customer chooses the new version. Never infer App access from a Chat release.
+At the App's MCP address Firecloud supplies the tools `search_skills`, `list_skills` and
+`read_skill`, and MCP resources; the address needs no `?skills=1`. If the App already has a tool
+with one of those names, Firecloud's gets the prefix `firecloud_`.
+
+Write a short introduction and focused guides: examples, units, how to name the thing meant,
+what must be true first, and how to see that it worked. Recommend only actions that reader has.
 
 Every consumer gets one merged discovery/read surface for its selected sources.
 Load metadata first and read relevant bodies/resources when needed. Do not add
@@ -220,7 +309,9 @@ assistant's SDK and signed actor contract.
 
 ## Emit committed events from the server
 
-After a server route successfully commits a mutation, emit declared app events through the app events service binding from server code only. Browser code must call your app route; it must not call the platform event service directly. Add the binding to the manifest:
+Emit a declared event after a server route has saved the change. Emit it from server code
+only: the browser calls the App's route, never the event service. It works from public routes
+too, with nobody signed in. Add the binding:
 
 ```json
 {
@@ -246,9 +337,18 @@ async function emitAppEvent(env: Env, body: AppEventBody) {
 }
 ```
 
+To record that a signed-in person caused an event, a route can instead post it to
+`/_firecloud/events/emit` with that person's signed headers. For the App's own changes, use
+`app_events`.
+
 ## Call another App
 
-If an exposed MCP tool only forwards to another MCP server, do **not** write generated app code that calls `fetch("https://other-app.../mcp")`. Use a platform passthrough tool instead:
+This section is about calls without an assistant. For an assistant's connections, a tool App's
+tools and calls with nobody signed in, read `references/calling-other-apps.md` of the skill
+`cloudflare-platform-runtime-agents`.
+
+When one of this App's MCP tools only forwards to another MCP server, declare it as a
+passthrough tool. Do not call the other App's `/mcp` address with `fetch()`:
 
 ```json
 {
@@ -265,6 +365,13 @@ If an exposed MCP tool only forwards to another MCP server, do **not** write gen
 }
 ```
 
-The passthrough `connection` must exist in the platform MCP connection registry. The platform forwards the call without AI, signs/verifies each Firecloud hop, enforces scopes/grants, and avoids raw WfP-to-WfP public HTTPS.
+`connection` must exist in Firecloud's registry of MCP connections. Firecloud forwards the
+call without AI, signs and verifies each step, and enforces scopes and grants.
 
-A plain `fetch()` from a published app to another published app's public URL (`https://<name>.firecloud.app/...`) works for ordinary unauthenticated reads such as a JSON card or a status route; the platform routes it internally and caps a chain of app-to-app calls at 4 hops (a deeper chain gets a 403 with reason `app_hop_limit`). Preview hosts and other platform hosts are not reachable that way and get a 403 with reason `same_zone_unroutable`. Anything that needs identity, scopes, or grants goes through MCP passthrough tools, not `fetch()`.
+A plain `fetch()` to another published App's public address, `https://<name>.firecloud.app/...`,
+is for ordinary reads that need no sign-in, such as a JSON card or a status route.
+
+- Anything that needs identity, scopes or grants goes through a passthrough tool.
+- **403 with reason `app_hop_limit`**: Apps called each other in a chain longer than 4 steps.
+- **403 with reason `same_zone_unroutable`**: a preview address or another Firecloud address,
+  which cannot be reached this way.

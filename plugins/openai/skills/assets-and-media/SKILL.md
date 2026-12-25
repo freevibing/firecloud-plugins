@@ -37,7 +37,7 @@ an R2 binding merely to serve authored deployment assets.
 ## Public paths and source placement
 
 Put authored images, fonts, robots.txt and optional linked CSS under
-`/app/public`; the App's icon and logo go through `set_app_icon` (`app-icons`),
+`/app/public`; the App's icon and logo are set as `app-icons` says,
 and the platform makes the favicon and install icons from it. Reference public
 files by URL path, such as `/images/photo.jpg`.
 Keep heavy bytes out of Worker/browser source, JSON and data URLs. Authored
@@ -71,19 +71,18 @@ otherwise use an Asset upload/attachment tool.
 4. When the bytes already exist as an authorized workspace attachment or
    managed-AI result, use the server-side attach/copy tool instead of downloading
    and relaying the bytes.
-5. Build the preview and inspect the returned `assetReport`/`assetSummary`;
-   the typecheck's report comes with it where the preview type-checks first,
-   and from the typecheck tool otherwise. The validation pairs are:
-   - App agent: `preview_app`, which type-checks first; `check_typescript`
-     checks without a preview.
-   - External Platform MCP App Builder: `preview_app`, which type-checks
-     first; `run_app_typecheck` checks without a preview.
-   - Child-App Platform MCP: `run_child_app_typecheck` ->
-     `preview_child_app`.
-     Do not stop after `ok: true`; an otherwise-ready artifact can still carry
-     actionable warning details in the report.
+5. Build the preview and inspect the returned `assetReport`/`assetSummary`; the
+   type check's report comes with it. Do not stop after `ok: true`: an
+   otherwise-ready artifact can still carry actionable warning details in the
+   report.
 
-For child-App creation, the Platform MCP lifecycle is:
+`attach_app_managed_ai_asset` copies a generated result to a `desiredPath` such as
+`public/images/hero.webp`. `preview_app` type-checks first; `run_app_typecheck`
+checks without a preview.
+
+An App's own assistant that builds child Apps has tools of its own for this. It
+checks with `run_child_app_typecheck`, then `preview_child_app`, and brings in a
+file with:
 
 ```txt
 create_child_app_asset_upload
@@ -94,7 +93,7 @@ create_child_app_asset_upload
   -> list_child_app_source_assets
 ```
 
-Use `attach_child_app_managed_ai_asset` or
+It uses `attach_child_app_managed_ai_asset` or
 `attach_child_app_workspace_asset` when those are the byte source. Text file
 tools reject binary/base64 content intentionally. If the current surface does
 not expose an upload or attachment route, report that capability boundary; do
@@ -154,6 +153,8 @@ create_app_hosted_file_upload
   -> list_app_hosted_files / delete_app_hosted_file
 ```
 
+`list_app_hosted_files` also reports what is used against the limits below.
+
 - The upload session works exactly like a source Asset upload: bytes go to the
   signed URL as a raw PUT, never through MCP/RPC JSON.
 - `commit` returns a `path`, not a whole URL, and the App fetches that path
@@ -172,7 +173,6 @@ create_app_hosted_file_upload
 - `/api/hosted-files/v1/` is reserved. Do not give the App a route there; the
   platform answers first.
 - One file may be at most 1 GiB and one App's hosted files 5 GiB together.
-  `list_app_hosted_files` reports what is used against those limits.
 - The link is the whole of the permission. Treat it as a secret if the file is
   one, and do not use a hosted file for anything per-user: it is one file for
   the whole App.

@@ -13,8 +13,8 @@ the recording instructions here when showing the App. For every film include
 `delivery` beside `film` on render_video, with a title, suggested launch copy
 and any timed captions as described there. Reuse a settled goal or approved
 plan from this conversation. Ask again if scope or cost changes. For approval,
-use the `videoPlan` card in `app-campaign.md` with the visual idea, destination
-and any spoken words. Keep the decline choice last.
+follow "Approval and pricing" in `app-campaign.md`, with the visual idea,
+destination and any spoken words. Keep the decline choice last.
 
 ## A focused card for a phone ad
 
@@ -34,11 +34,12 @@ Keep class names, dates and other specifics identical in the launch copy.
 
 ## The whole route
 
-Inside `execute` the platform operations are globals named
-`mcp.platform_<tool>`: call them as written, without searching for them. Their
-answers arrive parsed. One `execute` call lasts five minutes at most, so a long
-wait spans several calls: read the same operation or job again and never start
-it a second time. The sections after this one hold the detail for each step.
+The examples below are one program in which each Firecloud tool is a function
+named `mcp.platform_<tool>`. If your host runs programs against its tools, use its
+own names for them; otherwise make the same calls one after another, without the
+prefix. Work that outlasts a call returns an operation or job: read that one again
+and never start it a second time. The sections after this one hold the detail for
+each step.
 
 1. **Understand the task.** Work from the request and the actual App.
    Ask in the person's language only when a missing decision matters.
@@ -663,9 +664,7 @@ Call `render_video` with `action: "render_video"`, default-export TSX `source`,
 `assets` mapping names to owned media URLs and timelines, `inputProps`,
 `durationInFrames`, `maxRenderSeconds` and a new `idempotencyKey`.
 
-- Pass the TSX as a string in the same `execute` call that renders it. A film
-  saved as a file of the chat is read there with
-  `await state.readFile({ path })`.
+- Pass the TSX as a string in `source`.
 - Sound goes through `Audio` only. A sound file given to `OffthreadVideo` or
   `Video` fails the render without saying why.
 - Give every line its own `Audio` inside a `Sequence` that starts at the
@@ -850,8 +849,10 @@ Check that the authorized viewer can play and download the final private result.
 Do not claim to have listened if no audio inspection was available. A failed or
 pending render is not a finished video. Return the single final MP4 using its
 returned Markdown/player reference, with actual duration and any material limit.
-When the owner wants this presentation on a template, discover
+
+When the owner wants this presentation on a template, call
 `set_template_presentation`. Attach the completed MP4 by its result ID and exact
 template ID, explicitly acknowledging public access with `makePublic: true`.
+
 Creating a private film alone does not authorize publishing it. Keep the source
 recordings, narration and other private inputs private.

@@ -9,6 +9,7 @@ A page-load smoke pass does not prove buttons, forms or server behavior work.
 Choose the smallest runtime check that performs the promised action and asserts
 its observable result. Check each requested control and relevant boundary;
 headings alone and source-string assertions do not prove an interaction.
+
 Checking requested interactions is part of building the App: do it before
 finishing, without asking whether the person wants testing. Reuse passing checks
 for unchanged source. Report an actual tool or access limitation if blocked.
@@ -16,15 +17,14 @@ for unchanged source. Report an actual tool or access limitation if blocked.
 ## Choose the behavioral route
 
 - **Page with no interactions:** `preview_app` already runs generic browser smoke.
-  Review the returned light/dark screenshots; do not add a duplicate heading-only
-  suite. Buttons, forms and changing local state are interactive even without a
+  Review its screenshots; do not add a duplicate heading-only suite. Buttons, forms and changing local state are interactive even without a
   backend.
 - **Trivial presentation controls**, such as a theme or details toggle: after `preview_app`,
-  call `run_preview_smoke_test` with actions and assertions for the actual flow.
+  run the actual flow with actions and assertions: see "Quick preview actions".
   This uses the current preview with no rebuild or test file. A passing sequence
   that covers the requested behavior is sufficient; no duplicate saved suite.
 - **Meaningful App behavior:** save focused Playwright tests under `/app/tests`
-  and run them with `run_app_tests({ root: "/app" })`. This includes browser-only
+  and run them with `run_app_tests` and `root: "/app"`. This includes browser-only
   filtering, search, calculators and forms, as well as persistence, authentication,
   APIs, AI and realtime. Reusable tests let later edits prove those flows still
   work. Cover the promised outcomes and relevant boundaries, including reloads
@@ -65,16 +65,11 @@ its observable result and assert it remains after `page.reload()` when saved
 data is promised. Use real labels and expected values from the App:
 
 ```js
-async () =>
-  tools.run_app_tests({
-    code: `
-    await page.getByLabel('Title').fill('Example');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('status')).toHaveText('Saved');
-    await page.reload();
-    await expect(page.getByLabel('Title')).toHaveValue('Example');
-  `,
-  });
+await page.getByLabel("Title").fill("Example");
+await page.getByRole("button", { name: "Save" }).click();
+await expect(page.getByRole("status")).toHaveText("Saved");
+await page.reload();
+await expect(page.getByLabel("Title")).toHaveValue("Example");
 ```
 
 This checks current source with fresh data and cleanup, without writing files
@@ -83,19 +78,18 @@ For navigation use `/path` or `baseURL`, never the shared preview address.
 
 ## Quick preview actions
 
-`run_preview_smoke_test` is a direct tool; call it after `preview_app`, with the
-actual labels/selectors from the UI. It is also available through `execute` for
-composing operations. For example, a local details toggle:
+Call `run_app_smoke_test({ appHandle, actions })` after `preview_app`. It checks the
+current preview.
 
-```js
-async () =>
-  tools.run_preview_smoke_test({
-    actions: [
-      { kind: "click", selector: "role=button[name='Show details']" },
-      { kind: "expectVisible", selector: "#details" },
-      { kind: "expectText", selector: "#details", text: "More information" },
-    ],
-  });
+Use the actual labels and selectors from the UI. These `actions` test a local
+details toggle:
+
+```json
+[
+  { "kind": "click", "selector": "role=button[name='Show details']" },
+  { "kind": "expectVisible", "selector": "#details" },
+  { "kind": "expectText", "selector": "#details", "text": "More information" }
+]
 ```
 
 Each action is an object with `kind` and the required fields below:
@@ -118,15 +112,10 @@ when promised, not just the first state change.
 For an intentionally disabled control, assert its disabled state with
 `expectVisible` and a selector such as `button:has-text('Submit'):disabled`.
 Do not click it: Playwright waits for it to become enabled, then times out.
-On an argument error, inspect the exact schema with
-`codemode.describe("tools.run_preview_smoke_test")` inside `execute`.
 
-`tools.run_preview_smoke_test` defaults to the current preview. It and
-`tools.run_app_tests` are also host operations inside `execute`; no MCP discovery is
-needed. You can compose the action check after a successful typecheck and preview
-in the same program. Inspect the result; repair failed
-behavior and rerun the affected checks. Reuse passing checks while their relevant
-inputs are unchanged. Do not rebuild solely to repeat a successful check.
+Inspect the result; repair failed behavior and rerun the affected checks. Reuse
+passing checks while their relevant inputs are unchanged. Do not rebuild solely to
+repeat a successful check.
 
 ## Evidence and finish
 
@@ -143,6 +132,7 @@ tools instead of asking the person to collect DevTools logs. For selectors and A
 `references/behavior-and-debugging.md`. For active failure investigation, read
 `apps-and-websites` resource `references/debug-and-browse.md`; it owns the debug loop.
 
-Load only the needed reference with
-`read_skill_resource({ name: "testing-playwright", path: "references/…" })`.
-In a filesystem skill installation, open that path inside this skill's directory.
+Load only the needed reference.
+
+Read `skill://firecloud/platform/testing-playwright/references/…` with `read_skill`. In a
+filesystem installation, open that path inside this skill's directory.

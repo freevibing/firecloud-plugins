@@ -1,62 +1,104 @@
 ---
 name: "cloudflare-platform-native"
-description: "Compact capability router: match ordinary App requirements to Firecloud storage, AI, auth, realtime, media and other supported bindings."
+description: "Choose a capability: which skill and binding an App needs for saved data, sign-in, AI, live use, media, email, another product or an API key."
 ---
 
 # Choose the capability the App needs
 
-This router is already loaded in an App chat. Choose from the user's intended
-behavior, not from whether they know a Firecloud service name. A static page
-needs only the App scaffold. Before adding a capability, activate the matching
-skill below and follow its actual manifest, runtime and verification contract.
-Do not load unrelated skills or invent service endpoints.
+Find what the App must do in the list, load the skill named there, and follow it before
+you write the code. Go by what the person wants to happen; they need not know a service's
+name. A static page, or an API that keeps nothing, needs none of these. The name in brackets
+is the binding to declare.
 
-In Firecloud chat, read a skill's main instructions with `activate_skill` and
-its exact catalog `name`. `read_skill_resource` reads only paths in that skill's
-"Bundled resources" list. An empty resources list does not mean the skill has
-no instructions. Do not search the App workspace or guess `SKILL.md` paths for
-bundled system skills. In a filesystem skill installation, open its `SKILL.md`.
+Read a skill with `read_skill` and its URI, such as
+`skill://firecloud/platform/cloudflare-platform-data-storage/SKILL.md`; put a
+resource's path, such as `references/d1-records.md`, in place of `SKILL.md`. In a
+filesystem installation, open the same files in the skill's directory.
 
-| User needs                                                                                                                        | Start with                                                                                                                                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Save records, a shared list, structured/queryable data                                                                            | `cloudflare-platform-data-storage`: D1 and HTTP for saved/shared records; live updates are optional, not implied by sharing                                                        |
-| Realtime chat, presence, multiplayer, live shared state                                                                           | `cloudflare-platform-realtime`: Durable Objects, hibernating WebSockets and its named room starter                                                                                 |
-| Summarize, generate or understand text/images/audio/video; send email; scrape/render pages; search documents; run bounded compute | `cloudflare-platform-managed-services`, then only the focused service skill it names                                                                                               |
-| Login, users, sessions, magic links, one-time codes or passkeys                                                                   | `cloudflare-platform-managed-service-auth`: platform auth, six-digit code UI and logout; passkeys through `sign-in-parts`; never custom token tables, auth emails or WebAuthn code |
-| Other Apps, Flows or agents use this App's operations, events, inputs or skills                                                   | `apps-and-websites` resource `references/app-integration.md`; an App's own MCP server needs no Think binding or agent SDK                                                          |
-| An AI assistant, MCP connections to other Apps, or Apps that create private child Apps                                            | `cloudflare-platform-runtime-agents`; use the managed Think binding for agent loops and child-App creation                                                                         |
-| Images, fonts, audio/video, PDFs, WASM or other files that ship with the App; later uploads or generated media                    | `assets-and-media`: source Asset handles/raw upload sessions versus runtime storage/libraries                                                                                      |
-| End users upload or share images/video                                                                                            | `cloudflare-platform-content-moderation`: offer the suitable workflow and explain its cost before adding moderation                                                                |
-| 3D, WebGL or games                                                                                                                | `three-d-apps-and-games`                                                                                                                                                           |
-| Unsure which primitive or manifest binding fits                                                                                   | `cloudflare-platform-router` and `cloudflare-platform-bindings`                                                                                                                    |
+## Keep data and files
 
-All capabilities use Firecloud's intent manifest. Type declared bindings in the
-Worker `Env`. Browser code calls same-origin App routes; managed-service calls
-run on the server and forward only the incoming signed `X-Firecloud-Actor-*`
-headers. Load the service/auth contract before writing those routes. Never use
-raw provider credentials, `env.AI`, raw `service`/`workflow` bindings, invented
-internal URLs, or an app-local simulation of a missing platform capability.
+- Save records, lists or anything to search and filter, also shared between people:
+  `cloudflare-platform-data-storage` (`d1`). Sharing alone needs no live updates.
+- Files that ship with the App, and files uploaded or made later: `assets-and-media`.
+- Pictures or videos to store, resize or play: `cloudflare-platform-media-libraries`
+  (`image_library`, `video_library`).
+- A private folder for each signed-in person: `cloudflare-platform-user-files` (`user_files`).
+- Word, PDF and spreadsheet documents: `cloudflare-platform-documents` (`documents`).
+- Content with drafts, approval and history: `cloudflare-platform-versioned-content`
+  (`versioned_content`).
 
-Does someone name a product or service the App should use, read from or add to,
-even one you don't recognise? Call `find_connectors` with that name first, before
-any code or tables, then read `cloudflare-platform-service-bindings` resource
-`references/connectors.md`. The people using the App connect their own accounts,
-or the App has one of its own that everyone using it reaches.
-Never guess a service's calls, and never build your own copy of a service people
-already have accounts on.
+## People and live use
 
-Need an API key, password, token, or other credential?
+- Sign-in, users, sessions, codes or passkeys: `cloudflare-platform-managed-service-auth`;
+  passkeys also need `sign-in-parts`. Never write token tables, sign-in emails or WebAuthn.
+- Chat, presence, multiplayer or anything that updates live: `cloudflare-platform-realtime`
+  (`durable_object_namespace`).
+- Visitors who upload or share pictures or video: `cloudflare-platform-content-moderation`.
+  Offer it and say what it costs before you add it.
+- 3D, WebGL or a game: `three-d-apps-and-games`.
+
+## AI
+
+- Write, summarize, understand or make text, pictures, video, speech or music, or talk live:
+  `cloudflare-platform-ai-service` (`ai_service`).
+- Search documents, or answer from them with sources: `cloudflare-platform-knowledge-index`
+  (`knowledge_index`).
+- Embeddings or ranking for a search of your own: `cloudflare-platform-semantic-service`
+  (`semantic_service`).
+- An assistant that talks, uses tools or connects to other Apps, or an App that makes private
+  child Apps: `cloudflare-platform-runtime-agents` (`think_agent`).
+
+## Do work on the server
+
+- Send email: `cloudflare-platform-email-service` (`email_service`).
+- Cut, join or transcribe media: `cloudflare-platform-media-service` (`media_service`).
+- Screenshots, PDFs of pages, reading other websites: `cloudflare-platform-browser-service`
+  (`browser_service`).
+- A short script or file conversion: `cloudflare-platform-compute-tasks` (`sandbox_task`).
+- Long work of the App's own, step by step: `cloudflare-platform-bindings`, resource
+  `references/app-workflows.md` (`app_workflow`).
+
+## Work with other Apps and services
+
+- Let other Apps, Flows or assistants use this App: `apps-and-websites`, resource
+  `references/app-integration.md`. This needs no assistant and no agent SDK.
+- Start a Firecloud Flow, or call something outside Firecloud:
+  `cloudflare-platform-service-bindings` (`flow_binding`, `connector`, `connection`).
+
+Could two of these both do it? `cloudflare-platform-router` compares similar options. This
+skill's `references/architecture.md` has the steps for adding any of them.
+
+## Rules for every capability
+
+- Declare the binding in `firecloud.json` and type it in the Worker's `Env`.
+- The browser calls the App's own routes. The server calls the service and passes on only the
+  signed `X-Firecloud-Actor-*` headers of the incoming request.
+- If a capability costs credits, read `cloudflare-platform-managed-services` first: it says
+  who pays and what to show when credits run out.
+- Never use provider keys, `env.AI`, raw `service` or `workflow` bindings, or invented
+  internal addresses, and never imitate a missing capability inside the App.
+
+## When the person names a product or service
+
+Call `find_connectors` with that name first, before any code or tables, even for a name you
+do not recognise. Then read `cloudflare-platform-service-bindings`, resource
+`references/connectors.md`. The people using the App connect their own accounts, or the App
+has one of its own that everyone reaches. Never guess a service's calls, and never build your
+own copy of a service people already have accounts on.
+
+## When something needs a key or password
+
+Does the App need an API key, password, token or other credential?
 Generated App code must not receive it.
 
-Custom HTTP Connections are not available here. Explain the boundary and keep
-building the parts that are supported; do not put credentials into App code.
+Custom HTTP Connections are not available here. Say so, and build the parts that work without
+the credential.
 
-## Availability
+## What is available now
 
-Manifest acceptance alone does not prove a binding works. The generated summary
-below is current platform evidence; load `cloudflare-platform-bindings` for
-provider-specific support and options. Never present an unavailable feature as
-working.
+This summary is generated from the platform. A manifest that is accepted does not prove a
+binding works, so never present an unavailable one as working. `cloudflare-platform-bindings`
+has each binding's options.
 
 <!-- GENERATED:resource-provider-summary:start -->
 
@@ -67,7 +109,5 @@ Refused in every App manifest: `service`, `workflow`. Firecloud adds service bin
 
 <!-- GENERATED:resource-provider-summary:end -->
 
-For architecture details and anti-patterns, read this skill's bundled
-`references/architecture.md` with `read_skill_resource`, or activate the focused
-skill in the table. Before calling a nontrivial App complete, use the relevant
-parts of `cloudflare-platform-review-checklist` and exercise its real behavior.
+Before you call a larger App complete, use the parts of
+`cloudflare-platform-review-checklist` that match it.

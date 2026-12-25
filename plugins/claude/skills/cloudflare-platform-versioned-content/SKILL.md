@@ -152,7 +152,7 @@ the App's own people are the people who can use its repositories.
 ## Through the Platform MCP
 
 The workspace's owner or an admin, connected from outside the App, reaches the
-same repositories with four tools. Name the App and which version of it:
+same repositories with three tools. Name the App and which version of it:
 `environment` is `"preview"` or `"published"`, and each has its own
 repositories. `request` is the operation's body from the table above, so every
 operation works the same way; a change names you.
@@ -162,7 +162,6 @@ operation works the same way; a change names you.
 | `list_app_repositories` | each repository's name, environment, size and dates, the save limits and the workspace's storage |
 | `read_app_repository`   | `tree`, `file`, `history`, `compare`, `events`, `candidates`, `drafts` or `operations`           |
 | `change_app_repository` | `create`, `save`, `restore`, `propose`, `decide`, `accept` or `reconcile`                        |
-| `delete_app_repository` | deletes one repository for good, with its history and reviews; `confirmation` is its name again  |
 
 ```json
 {
@@ -185,8 +184,8 @@ Then `change_app_repository` with `propose` and `{ "draft": "intake-1" }`;
 `{ "base": "<main before>", "head": "main" }` shows what changed.
 
 Repositories count toward the workspace's storage. Deleting the App leaves
-them, and `list_app_repositories` still lists them; only
-`delete_app_repository` removes one.
+them, and `list_app_repositories` still lists them. Deleting one for good, with
+its history and reviews, needs a connection that offers every Firecloud tool.
 
 ## Customer servers
 

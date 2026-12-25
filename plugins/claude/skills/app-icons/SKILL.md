@@ -1,6 +1,6 @@
 ---
 name: "app-icons"
-description: "Draw an App's small icon as simple SVG, offer a proper logo after real work, and swap in an AI-generated logo with set_app_icon. The platform makes the favicon, Apple touch icon and install icons."
+description: "Draw an App's small icon as simple SVG, offer a proper logo after real work, and swap in an AI-generated logo. The platform makes the favicon, Apple touch icon and install icons."
 ---
 
 # App icons
@@ -12,16 +12,21 @@ The App keeps the icon as one file in `/app/public`, named in `firecloud.json`
 `"icon"`. The platform makes every size from it: the favicon, the Apple touch
 icon, and the 192, 512 and maskable install icons with their web manifest.
 Never make sizes by hand, never write a web manifest or favicon links for the
-icon, and never load a tool pack for it. The two tools are enough:
-
-- `initialize_app` takes `icon` for a new App. Always draw one, without being
-  asked, the way the chat gets its name.
-- `set_app_icon` replaces it later: `svg` for a drawing, or `path` for an image
-  in the workspace. Call `preview_app` afterwards to show it.
+icon, and never load a tool pack for it.
 
 `firecloud.json` `"color"` keeps the App's main colour as `#rrggbb`, and the
-App's sign-in page uses it. A drawn icon's background square sets it; give a
-logo's background colour as `set_app_icon` `color`.
+App's sign-in page uses it. It is the icon's background colour.
+
+Always draw one for a new App, without being asked. After `initialize_app`, save
+the drawing as `/app/public/icon.svg` with `write_app_file`, and name it in
+`/app/firecloud.json`, beside what the file already holds:
+
+```json
+{ "icon": "/icon.svg", "color": "#1f6feb" }
+```
+
+To replace it later, save the new drawing in the same file and update `"color"`.
+Call `preview_app` afterwards to show it.
 
 ## Draw a good small icon
 
@@ -67,10 +72,12 @@ On yes, generate it with AI image generation:
    paintbrush, centred, simple shapes, solid deep blue background filling the
    square, no text, no border." Name the subject and colours the App already
    uses.
-3. `save_managed_ai_result_to_workspace` with `resultId` set to the result's
-   `id`, to keep the image under `/downloads`.
-4. `set_app_icon` with `path` set to that file and `color` set to the logo's
-   background colour. The platform turns it into a PNG and makes every size.
+
+3. `attach_app_managed_ai_asset` with `resultId` set to the result's `id`,
+   `desiredPath` such as `public/logo.png`, ending as the result's own type
+   does, and the current `expectedWorkspaceFingerprint`.
+4. Edit `/app/firecloud.json`: `"icon"` is that file, such as `"/logo.png"`, and
+   `"color"` the logo's background colour. The platform makes every size.
 5. `preview_app`, then tell the person the new logo is in place.
 
 If they do not like it, generate again with their changes. The drawn icon stays

@@ -1,46 +1,27 @@
 # Verify and publish an App
 
-Read this for type diagnostics, preview/evidence interpretation, the verification
-sequence, or publishing an exact verified preview. For editing/Code Mode helpers
-read `references/editing.md`; for npm/build timeouts read `references/dependencies.md`;
-for on-demand browser modules and workers read `references/browser-builds.md`.
+Read this to understand type and Asset results, to choose how to prove a behavior, or
+to publish the exact preview you verified. "Check that it works" in the main page is
+the short form of the sequence here.
 
-## Tool surfaces
+## The tools
 
-In an App chat, `check_typescript` and `preview_app` are direct tools, also
-available as `tools.*` inside `execute`. External Platform MCP uses
-`run_app_typecheck` and `preview_app` with `appHandle`; read their live schemas
-for workspace-fingerprint and async-operation arguments. Do not apply the App
-chat's job polling syntax below to external MCP operations.
+Every call takes the App's `appHandle`. For `run_app_typecheck`, `preview_app` and
+`run_app_tests`, prefer `async: true`: it also needs a new `idempotencyKey` and
+`workspaceFingerprint` from `get_app_workspace_state` as
+`expectedWorkspaceFingerprint`, and returns an operation to read with
+`get_app_operation`. After a disconnect repeat the same key and inputs; a new key
+starts new work and may spend credits again.
 
 ## Type checking and Asset results
 
 After a coherent change to TypeScript, TSX, JavaScript, JSX, or `package.json`,
 `preview_app` type-checks the workspace while it builds and returns the check as
-`typecheck` beside `smokeTest`; its `ok` needs both to pass. For a check without
-a preview, for example between the steps of a large change, call the direct
-tool:
+`typecheck` beside `smokeTest`; its `ok` needs both to pass.
 
-```txt
-check_typescript({ root: "/app" })
-```
-
-By default the check runs in a dependency-aware sandbox/container, installs
-`package.json` dependencies, and reuses warm package caches across projects. This
-is the preferred path because it is usually fast and gives real dependency-aware
-diagnostics. It supports npm, pnpm, Bun, Deno, and currently yarn
-workspaces/projects. For slower dependency installs, start it asynchronously and
-poll the job:
-
-```txt
-check_typescript({ root: "/app", async: true })
-check_typescript({ jobId: "returned-job-id" })
-```
-
-If the workspace changes while an async job is running, the job is marked stale;
-start a new check. Avoid `installDependencies: false` and `mode: "fast"` during
-normal work; they skip dependency-aware diagnostics and should be last-resort
-fallbacks only after repeated sandbox timeout/failure.
+For a check without a preview, for example between the steps of a large change,
+call `run_app_typecheck`. It installs `package.json` dependencies and gives the
+same diagnostics.
 
 Every completed typecheck result includes `assetReport` and `assetSummary` for
 the generated-App Asset policy. Inspect them even when TypeScript succeeds: fix
@@ -58,7 +39,7 @@ with type errors, so the visible preview alone is not a successful check.
 - Static page: automatic preview smoke plus visual review; no duplicate
   heading-only suite.
 - Trivial presentation controls: actions and outcome assertions against the current
-  preview with `run_preview_smoke_test`.
+  preview, as "Quick preview actions" in `testing-playwright` shows.
 - Meaningful behavior, including browser-only filtering, calculations and forms,
   or saved data, APIs, auth, AI or realtime: save focused tests under `/app/tests`
   and run the suite with isolated `run_app_tests`, including reload/second-browser
@@ -67,8 +48,7 @@ with type errors, so the visible preview alone is not a successful check.
   preview is required; passing tests do not update the user's preview.
 
 Load `testing-playwright` for runner syntax, fixtures and assertion design.
-For active failure diagnosis, use `references/debug-and-browse.md` and the
-isolated debug session before promoting a fix to the real workspace.
+For active failure diagnosis, use `references/debug-and-browse.md`.
 
 ## Verification sequence and evidence
 
@@ -79,19 +59,22 @@ isolated debug session before promoting a fix to the real workspace.
 2. Run the relevant isolated behavior checks. Finish saved test-file edits before
    the final preview: the publication guard compares the whole workspace,
    including tests. Inline checks do not change that fingerprint.
-3. Call `preview_app` (App chat: `{ path: "/app" }`). It builds a versioned
+3. Call `preview_app`. It builds a versioned
    artifact, type-checks and runs generic Browser Rendering / Playwright smoke,
    returning `typecheck`, `smokeTest`, `assetReport`/`assetSummary`. The checker
    also enforces browser policies such as no `ws://` or native blocking dialogs.
    Inspect diagnostics and report severity, repair failures and preview again.
-4. Read returned screenshots as images for visible changes: the phone ones
-   (`phoneLightScreenshotPath`, `phoneDarkScreenshotPath`) first, then the
-   computer ones, in both themes. A screenshot path is not visual review. Fix a
+4. After a visible change, read `phoneLightScreenshotPath` as an image. Read
+   `phoneDarkScreenshotPath` and the computer ones too for a new App, for a
+   request about looks, or when the smoke test reports findings. A screenshot
+   path is not visual review. Fix a
    phone layout that scrolls sideways, crowds or clips. If image reading is
    unavailable, say so and continue other checks.
 5. Check trivial presentation controls on this preview if isolated tests did not already
-   prove them. Exercise the actual server route before consulting runtime logs;
-   empty logs are not evidence that the route ran.
+   prove them. A preview that loads is not yet a working App: call its own API
+   routes too. A 500 answer leaves out the cause on purpose; the runtime logs have
+   the exception. Call the route before reading them, because empty logs are not
+   evidence that it ran.
 6. Repair failed behavior and rerun affected checks. Reuse passing checks while
    their relevant inputs remain unchanged. Finish with the usable preview and
    briefly state behavior checked, screenshot review and any unverified outcome.
@@ -99,6 +82,21 @@ isolated debug session before promoting a fix to the real workspace.
 The workspace remains the source of truth; built assets and Worker code belong
 to the separate preview artifact. A preview is not public publication.
 
-## Publish an exact verified preview through Platform MCP
+## Publish an exact verified preview
 
-After the owner authorizes public publication, use `get_app_preview_url` to read the verified preview's exact `version`, then call `publish_app` with that value as `expectedArtifactId` and a stable `idempotencyKey`. A changed preview is rejected. Reuse the same key and arguments after a disconnect; use a new key for different content or settings. Poll `get_app_publication_status` using the returned operation ID, or recover the handle with `list_app_publications`. Both read operations require `platform:apps:read`; publication requires the separate `platform:apps:publish` grant and the existing publication policy. Do not report success until the operation succeeds and its published result matches the verified artifact. If the grant is unavailable, report that specific missing permission instead of using an embedded agent or hidden UI publication route.
+Publish only after the owner authorizes it.
+
+1. Read the verified preview's exact `version` with `get_app_preview_url`.
+2. Call `publish_app` with that value as `expectedArtifactId` and a stable
+   `idempotencyKey`. A preview that changed since is rejected: verify it again.
+3. Poll `get_app_publication_status` with the operation ID it returned.
+4. Report success only when the operation has succeeded and its published result is the
+   artifact you verified.
+
+- **After a disconnect**: repeat the same key and arguments, or find the operation again
+  with `list_app_publications`. Use a new key for different content or settings.
+- **Permissions**: publishing needs the `platform:apps:publish` grant and follows the
+  App's publication policy. The two reads need `platform:apps:read`.
+- **Without the grant**: name the missing permission. Do not go through an embedded agent
+  or a hidden publication route instead.
+

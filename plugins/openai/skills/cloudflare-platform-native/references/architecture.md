@@ -1,60 +1,42 @@
-# Architecture reference
+# Add a capability to an App
 
-Use the focused capability skill from `cloudflare-platform-native` first.
-This reference preserves the architecture entry point; detailed APIs and
-examples belong to those skills. For competing design choices, activate
-`cloudflare-platform-router`.
+Use this after `cloudflare-platform-native` named the skill for the job and before you write
+the code. It holds what is true for every capability. Each skill has its own calls and
+examples.
 
-## Before implementation
+## Steps
 
-1. Inspect the existing manifest (`/app/firecloud.json`,
-   `/app/freevibing.manifest.json` or `/app/bindings.json`), package.json,
-   Worker entrypoint and `Env` types.
-2. Identify what must be saved, coordinated, called or run later. Ordinary
-   shared records can use D1 and HTTP; live coordination uses Durable Objects.
-3. Check `cloudflare-platform-bindings` for actual availability. Declare the
-   chosen resources and type them in `Env` before using them. Firecloud's intent
-   manifest is not Wrangler configuration; a type declaration grants nothing.
-4. Load only the capability contract needed. For cross-App MCP, events, inputs
-   and skills, use `apps-and-websites` resource `references/app-integration.md`.
-5. Implement and follow `apps-and-websites` resource
-   `references/build-and-verify.md`; prove behavior before completion.
+1. Read the App's manifest (`/app/firecloud.json`, or `/app/freevibing.manifest.json` or
+   `/app/bindings.json` in an earlier App), `package.json`, the Worker's entry file and its
+   `Env` type.
+2. Write down what the App must save, update live, call or do later.
+3. Look up in `cloudflare-platform-bindings` whether the capability works in preview and when
+   published.
+4. Declare it in the manifest, then type it in `Env`. The type alone grants nothing, and the
+   manifest is Firecloud's own, not a Wrangler configuration.
+5. Build it, then follow `apps-and-websites`, resource `references/build-and-verify.md`.
 
-## Boundaries that apply across capabilities
+## Rules
 
-- Keep critical state in durable storage, never authoritative global Worker
-  memory. Use one Durable Object per coordinated entity; its stub calls,
-  class exports, WebSocket routes and hibernation contract live in
-  `cloudflare-platform-realtime`.
-- Separate source/deployment assets from files created after deployment.
-  `assets-and-media` owns binary transport, public paths and runtime storage.
-- Use Firecloud binding types for managed services, never raw `service` or
-  `workflow` bindings, internal public URLs, `env.AI` or provider credentials.
-  `cloudflare-platform-service-bindings` owns that access boundary.
-- Browser code calls same-origin App routes. Server code forwards only the
-  incoming signed actor headers allowed by
-  `cloudflare-platform-managed-service-auth`; use its helper instead of
-  forwarding every header with an `x-firecloud-` prefix. That skill also owns
-  sign-in, six-digit verification and logout UI.
-- `cloudflare-platform-managed-services` owns who pays and `401`/`402` recovery.
-  A builder-paid use can serve visitors without sign-in; let the service
-  response determine the recovery UI.
+- Keep anything that matters in durable storage, never only in the Worker's memory.
+- Use one Durable Object for each room, document or other thing that is changed together.
+- Keep files that ship with the App apart from files made after publishing.
+- Forward the signed actor headers with the helper in `cloudflare-platform-managed-service-auth`.
+  Do not forward every header that starts with `x-firecloud-`.
+- A use the builder pays for can serve visitors who are not signed in. Let the service's answer
+  decide what to show; `cloudflare-platform-managed-services` lists the answers.
 
-For the billing balance, top-up and `insufficient_runtime_credits` contract,
-load `ai-credits-widget`.
+- When people run out of credits, `ai-credits-widget` has the balance, the top-up and what to
+  show.
 
-## Credentials and external connections
+## Credentials
 
-Generated App code must not receive API keys, passwords, tokens or other
-credentials, including in manifests, logs or Flow payloads.
+App code never receives an API key, password, token or other credential. That includes the
+manifest, logs and what you send to a Flow.
 
-Custom HTTP Connections are unavailable here. Explain the boundary and
-continue with the supported parts.
+Custom HTTP Connections are not available here. Say so, and build the parts that work without
+the credential.
 
-Never use `secret_ref`, a plaintext getter or generic credentialed fetch.
-External database and mTLS profiles are paused for generated Apps until a
-credential-safe broker exists; do not use a raw connection string or certificate.
-
-Before completion, use the relevant sections of
-`cloudflare-platform-review-checklist`. Its checks route to the same owners;
-do not substitute a build or successful page load for proof of the feature.
+Never use `secret_ref`, a function that returns the plain secret, or a general request that
+adds a credential. Databases outside Firecloud and mTLS profiles are paused until a broker can
+keep their credentials safe, so do not use a connection string or a certificate.

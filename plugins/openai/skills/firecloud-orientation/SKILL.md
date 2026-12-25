@@ -5,24 +5,15 @@ description: "Portable Firecloud MCP orientation for hosts without built-in Fire
 
 # Firecloud Orientation
 
-Use this skill first when a host is connected only to Firecloud MCP and does not
-already provide Firecloud-specific system instructions.
+What Firecloud is made of, for an assistant connected to it only through MCP.
+To build or change an App, go straight to `apps-and-websites`; this page is not
+needed first.
 
-Firecloud exposes both tools and guidance:
+Firecloud offers two things on one connection:
 
-- Tools perform actions and reads.
-- MCP skill resources explain when and how to use those tools.
-- `skill://firecloud/START_HERE.md` is the short discovery guide.
-- `skill://index.json` is the machine-readable skill index.
-- `search_skills` finds task-focused skills and returns `SKILL.md` URIs.
-
-## First Steps
-
-1. Read `skill://firecloud/START_HERE.md`.
-2. Read `skill://index.json` or call `search_skills` for the task.
-3. Read the relevant `SKILL.md` before using tools for app/platform work.
-4. Use capability metadata tools when you need granted scopes, available tool
-   names, risk, or idempotency details.
+- Tools read and change things.
+- Skills say when and how to use those tools. `search_skills` finds one from a
+  few words about the task.
 
 ## Firecloud Topology
 
@@ -57,7 +48,6 @@ read the matching Cloudflare platform skill before editing the manifest or code.
 
 ## Discovery Bias
 
-For workflow guidance, prefer skill resources first. For inventory, scope, or
-tool availability details, use the relevant Firecloud tools after reading the
-guidance. Keep tool output compact by filtering, aggregating, and returning only
+For how to do something, read its skill first. For what exists, what is allowed
+or which tools are available, use the Firecloud tools. Keep tool output compact by filtering, aggregating, and returning only
 what is needed for the user's question.

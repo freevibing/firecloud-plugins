@@ -5,23 +5,20 @@ description: "Start here for Firecloud App architecture: find the supported capa
 
 # Build with Firecloud capabilities
 
-Use this entry point when building a Firecloud App from an external MCP host.
-Read `apps-and-websites` for the App workspace and build loop, then
-`cloudflare-platform-native` for the compact capability router and current
-availability. Reuse either if it is already in context. For Platform MCP tool
-discovery and remote workspace access, use `firecloud-orientation`.
+Use this when you build a Firecloud App from your own tool, over the Platform MCP. It is the
+way in; the skills it names do the rest.
 
-Follow only the route matching the user's intended behavior. A static page
-needs no additional service. If several primitives fit, use
-`cloudflare-platform-router` to decide; `cloudflare-platform-bindings` owns the
-manifest and `Env` contract. The selected capability skill owns its API,
-examples and verification requirements.
+1. Read `apps-and-websites` for the App's workspace and the order of the work.
+2. Read `cloudflare-platform-native` to find the skill for what the App must do, and what is
+   available now. A static page needs none.
+3. Read only the skill it names. If two could do the job, `cloudflare-platform-router` compares
+   them. `cloudflare-platform-bindings` has the manifest and `Env` options.
+4. Before you finish, use the parts of `cloudflare-platform-review-checklist` that match the
+   App, and try the App in its real preview. Say plainly what you could not check.
 
-The names above are registered skills, not files in the App workspace. In an
-installed plugin, open the named skill's `SKILL.md`. Over Platform MCP, read
-its catalog resource URI. Read a bundled reference only through its owning
-skill's advertised resource path; do not guess repository source paths.
+`firecloud-orientation` helps you find Platform MCP tools and reach the workspace. Skip any
+skill you have already read.
 
-Before completion, use the relevant sections of
-`cloudflare-platform-review-checklist` and prove the requested behavior on the
-App's actual preview. Report any capability or verification boundary plainly.
+These names are skills, not files in the App's workspace. In an installed plugin, open the
+skill's `SKILL.md`. Over the Platform MCP, read its address from the catalog. Read a resource
+only by the path its skill lists.

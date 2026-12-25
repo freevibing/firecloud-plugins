@@ -117,7 +117,7 @@ screen (a few dozen rows, under 2 MB).
 Use made-up people and companies. A trial starts from the migrations and these
 rows, so they must apply on top of the current migrations. Nothing checks them
 before a trial opens: rows the database refuses leave the trial without working
-data, so run them with `prepare_migration_test` first. The rows are never
+data, so run them through the migration test below first. The rows are never
 applied to a deployment, unlike `seed`, which runs everywhere. In a trial, paid
 or connected parts such as AI, email and payments are off and say so, so the
 App's main screens should work from its own data alone.
@@ -137,16 +137,16 @@ habits keep a change recoverable when that matters for the App:
   never applied forward. Omit it when a change cannot be reversed.
 
 The migration test tries a change on a throwaway database before it touches any
-records. In Firecloud chat these are host calls under `tools.*` inside
-`execute`. External Platform MCP clients use `prepare_app_migration_test` /
-`run_app_migration_test` with `appHandle`. For an initial empty database, set
-`baseSchemaSql: ""` and `sampleDataSql: ""`; the D1 records reference linked
-above shows the call shapes.
+records. It takes two calls.
 
-1. Call `prepare_migration_test` with `baseSchemaSql` (the schema the database has _before_
+Call `prepare_app_migration_test`, then `run_app_migration_test`, each with the
+App's `appHandle`.
+
+1. The first takes `baseSchemaSql` (the schema the database has _before_
    this change) and `sampleDataSql` (a small, representative seed — cap it at roughly
    100–1000 rows per table; the test runs synchronously in an isolated throwaway database).
-2. Call `run_migration_test` with your `upSql` (forward migration) and `downSql` (reverse
+   For an initial empty database, both are `""`.
+2. The second takes your `upSql` (forward migration) and `downSql` (reverse
    migration). It applies up, then down, and checks every table's rows still match the
    seeded baseline, then re-applies up.
 3. Read the verdict. `"pass"` means the change applies and the reverse restores the

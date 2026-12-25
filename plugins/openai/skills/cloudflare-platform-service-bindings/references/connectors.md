@@ -254,7 +254,7 @@ and keep what the App does with an answer in a function you can test on its own.
 ## An assistant
 
 An App's assistant lists services with `"connectors": ["notes"]` on its `think_agent`
-binding. See `cloudflare-platform/runtime-agents.md`. It uses the account of the
+binding. The skill `cloudflare-platform-runtime-agents` explains it. It uses the account of the
 person chatting.
 
 ## Whose account

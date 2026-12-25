@@ -1,8 +1,9 @@
 # App structure, routing and browser UI
 
-Read this when changing entrypoints, framework/API routing, or browser UI
-conventions. For package imports/build limits use `references/dependencies.md`;
-for an explicitly server-only Python API use `references/python.md`.
+Read this to lay out the project, add routes, declare what the App needs, load
+starting data, or make a public page people can find. For packages and build limits
+read `references/dependencies.md`; for a server-only Python API read
+`references/python.md`.
 
 ## Project layout and entrypoints
 
@@ -31,24 +32,34 @@ and `lib/pricing.ts` let each concern change without rewriting the whole page.
 Small cohesive components and helpers may stay together; do not create one-line
 wrapper files or split by line count. Make related module edits before verification.
 
-The preview build pipeline uses `createApp` from `@cloudflare/worker-bundler`.
-It bundles the server Worker and client entry, sends `assets.run_worker_first`
-routes to the Worker before asset resolution, serves remaining
-`/app/public/**` static assets, and then falls through to the server Worker.
+### Where browser code and page markup go
 
-- Put authored browser code in `/app/src/**`, not `/app/public/**`.
-- Do not create `/app/public/*.js`, inline `<script>` app logic, or standalone
-  JavaScript files in `public`. The only script in `public/index.html` should
-  normally be `<script type="module" src="/client.js"></script>`, which points
-  to the generated bundle from `/app/src/client.tsx`.
-- For interactive UI, create `/app/src/client.tsx` and render
-  real JSX/TSX components. Use `.tsx` for UI components.
-- Do not build user-facing UI as HTML strings/template literals in `.ts` files
-  (`root.innerHTML = ...`, `renderApp()` returning HTML markup, large
-  `Response("<html>")`, etc.). String-built HTML is allowed only for tiny
-  machine/status responses that are explicitly not the app UI.
-- For a client-rendered App keep `/app/public/index.html` as a minimal shell with metadata, linked CSS if used,
-  `<div id="root"></div>`, and the `/client.js` module script.
+- Put the browser code you write in `/app/src/**`, never in `/app/public/**`: no
+  `/app/public/*.js`, and no App logic in an inline `<script>`.
+- Write what people see as TSX components, rendered from `/app/src/client.tsx`. Do not
+  build it from HTML strings, on the server or in the browser: no
+  `root.innerHTML = ...`, no function returning markup, no large `Response("<html>")`.
+  A string is fine for a tiny answer meant for a machine.
+- Keep `/app/public/index.html` of a client-rendered App a minimal shell: metadata,
+  linked CSS if used, `<div id="root"></div>` and the one script
+  `<script type="module" src="/client.js"></script>`, the bundle of `/app/src/client.tsx`.
+- Put global styles in `/app/src/styles.css`, imported by the client, or in
+  `/app/public/styles.css`, linked from the shell.
+- Leave out the client only when nothing is visible or interactive: an API, a redirect or
+  short link, a webhook or callback, RSS, XML or JSON, or a simple status page the person
+  asked for.
+
+The initializer writes this client, with the light and dark command added:
+
+```tsx
+// /app/src/client.tsx
+import { createRoot } from "react-dom/client";
+import App from "./App";
+import "./theme.css";
+import "./styles.css";
+
+createRoot(document.getElementById("root")!).render(<App />);
+```
 
 ## Public pages, search and link previews
 
@@ -93,14 +104,19 @@ Keep SPA fallback for client-only routes. A wildcard fetch there may reach
 the Worker while an HTML navigation gets the shell. Avoid using that shell
 as a public page's only content.
 
-## Server routes and asset fallback
+## Server routes and how a request is answered
 
-Write the server as a normal Cloudflare Worker module. Keep API routes on the
-server and static/browser code in client files. Use `/api/*` for backend/fetch
-endpoints by default because the generated manifest routes `/api/*` to the
-Worker before SPA asset fallback. If you intentionally use another backend route
-prefix such as `/rpc/*`, `/webhooks/*`, or full-stack framework routes, add it to
-`assets.run_worker_first` in `/app/firecloud.json`.
+Write the server as a normal Cloudflare Worker module and put its routes under
+`/api/*`. A request is answered in this order:
+
+1. The Worker, for a path listed in `assets.run_worker_first`. `/api/*` is there by default.
+2. A file in `/app/public/**` with that exact path.
+3. The shell, `public/index.html`, when a browser navigates to a page.
+4. The Worker, for anything else.
+
+For another prefix, such as `/rpc/*`, `/webhooks/*` or a framework's own routes, add it to
+`assets.run_worker_first` in `/app/firecloud.json`. Do not write code in `server.ts` that
+serves static files, unless the person asks for unusual behavior.
 
 ```ts
 // /app/src/server.ts
@@ -117,74 +133,56 @@ export default {
 };
 ```
 
-Do not hand-roll static asset serving in `server.ts` unless the user explicitly
-asks for unusual behavior. Preview and publication send configured
-`assets.run_worker_first` paths to the Worker before exact static assets, serve
-remaining exact assets, serve SPA fallbacks for browser navigations, and finally
-fall through to the Worker for non-navigation requests.
+## Declare what the App needs
 
-## React client and HTML shell
+Every resource goes in the top-level `bindings` array of `firecloud.json`. A
+database names the folder its `.sql` files are in:
 
-For client-rendered Apps, create a TSX client entry by default. Do not
-build interactive or visual UIs by concatenating HTML strings anywhere (`server.ts`,
-`client.ts`, `app.ts`, helpers, or public JS). Put the UI in small React
-components and keep server code focused on API/routes.
-
-```tsx
-// /app/src/client.tsx
-import { createRoot } from "react-dom/client";
-import { App } from "./components/App";
-import "./theme.css";
-import "./styles.css";
-
-createRoot(document.getElementById("root")!).render(<App />);
+```json
+{ "bindings": [{ "type": "d1", "name": "DB", "migrations": ["migrations"] }] }
 ```
 
-```tsx
-// /app/src/components/App.tsx
-export function App() {
-  return <main>Hello</main>;
-}
-```
+Wrangler's own keys (`d1_databases`, `kv_namespaces`, `r2_buckets`) and
+`migrationsPath` or `migrations_dir` create nothing: `env.DB` stays undefined.
 
-```html
-<!-- /app/public/index.html -->
-<div id="root"></div>
-<script type="module" src="/client.js"></script>
-```
+## Load starting data once
 
-Global styles may live in `/app/src/styles.css` imported by the TSX client or in
-`/app/public/styles.css` linked from `/app/public/index.html`. Do not put browser
-application JavaScript in `public`; public is for the HTML shell and static
-assets.
+When the App carries data over from a file or spreadsheet, load it in the Worker,
+on the first request that needs it. Loading it from the page leaves the App empty
+for every other caller.
 
-Server-only apps are allowed only when the app is clearly API-only,
-redirect/shortlink-only, webhook/callback-only, a machine endpoint such as
-RSS/XML/JSON, or an explicitly requested simple server-rendered/status page. If
-there is visible/interactable UI, create `/app/src/client.tsx` and JSX/TSX
-components.
+1. Read a marker that says the load finished. If it is there, stop.
+2. Write all the rows with one awaited `env.DB.batch([...])`. Awaiting statements
+   one by one can be cut off halfway; statements not awaited can be lost.
+3. Write the marker in the same batch, last.
 
-## Browser conventions
+Decide from the marker, never from whether a table has rows: a load that was cut
+off also leaves rows.
 
-- Every user-facing app must support both light and dark mode. Add an obvious in-app toggle when appropriate, and always expose a test-friendly global command so Browser Rendering / Playwright can switch modes without knowing the app's UI: `window.__firecloudSetTheme("light" | "dark")`. The command should update the same theme state/classes/data attributes that the real UI uses. A common pattern is to put `data-theme="light|dark"` on `<html>`, update `color-scheme`, and persist the choice only if the app intentionally remembers user preferences.
-- Do not use native blocking browser dialogs such as `prompt()`, `alert()`,
-  `confirm()`, `onbeforeunload`, or prompt-style router helpers. Build in-app
-  forms, modal components, confirmation panels, and toasts instead.
-- Firecloud previews and published Apps use HTTPS, so their chat must use
-  encrypted WebSockets. For an SDK client that also runs on an installed HTTP
-  runtime, use `protocol: window.location.protocol === "http:" ? "ws" : "wss"`.
-  This follows the page's protocol even on IPv6 loopback and keeps HTTPS chat
-  encrypted. Hard-coded insecure URLs and other protocol switches are refused.
+## What the browser side must do
 
-Use browser storage only for intentionally disposable UI state. Load
-`cloudflare-platform-data-storage` for saved/shared data and its migration
-references when schemas change. For sign-in, sessions and logout load
-`cloudflare-platform-managed-service-auth` before implementing the UI. Paid
-services and their recovery follow `cloudflare-platform-managed-services` and
-its selected service skill.
+- **Light and dark**: support both, and add a visible toggle where it fits. Keep the global
+  command `window.__firecloudSetTheme("light" | "dark")` working, so that a test can switch
+  without knowing the App's screens. The initializer puts it in `src/client.tsx`; there is
+  no theme module or hook to import. It must change the same state the App's own toggle
+  uses: commonly `data-theme` on `<html>`, plus `color-scheme`. Save the choice only if the
+  App means to remember it.
+- **Questions and messages**: build forms, dialogs, confirmations and toasts in the App.
+  Never use `prompt()`, `alert()`, `confirm()` or `onbeforeunload`, which block the page.
+- **WebSockets**: previews and published Apps use HTTPS, so sockets must be encrypted. For
+  an SDK client that also runs on an installed HTTP runtime, use
+  `protocol: window.location.protocol === "http:" ? "ws" : "wss"`. It follows the page's
+  protocol even on IPv6 loopback. Hard-coded insecure addresses and other ways of switching
+  the protocol are refused.
+- **Browser storage**: only for interface state that may be lost.
 
-The initializer places `window.__firecloudSetTheme` in `src/client.tsx`; there
-is no theme module or hook to import. Keep it connected to the UI's theme state.
-For feature switches, public profile and template metadata, read
-`references/app-settings.md`. Assets and upload/storage lifecycles belong to
-`assets-and-media`; optional browser bundles/workers to `references/browser-builds.md`.
+## Where to go next
+
+| For                                                | Read                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------- |
+| Saved or shared data, and changes to its schema    | `cloudflare-platform-data-storage`                                        |
+| Sign-in, sessions and logout                       | `cloudflare-platform-managed-service-auth`, before building their screens |
+| Paid services, and what to do when credits run out | `cloudflare-platform-managed-services`, with the service's own skill      |
+| Files, uploads and their storage                   | `assets-and-media`                                                        |
+| Feature switches, title and description            | `references/app-settings.md`                                              |
+| Optional browser bundles and workers               | `references/browser-builds.md`                                            |

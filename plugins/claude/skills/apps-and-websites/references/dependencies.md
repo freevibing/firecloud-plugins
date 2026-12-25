@@ -22,9 +22,9 @@ otherwise ready artifact fail. Do NOT load libraries any other way:
   platform works; a missing same-origin script path also returns the SPA
   `index.html`, which the browser parses as JS and reports as
   `Unexpected token '<'` — that is a wrong-approach signal, not a network block.
-- NEVER use `read_url`, hand-fetching, or "bundle the library into the Worker
-  yourself". `read_url` returns de-boilerplated markdown and corrupts JS; it is
-  for documentation, not code. The build already bundles npm packages for you.
+- NEVER fetch a library's code by hand or "bundle the library into the Worker
+  yourself". A tool that reads web pages returns tidied text and corrupts JS; it
+  is for documentation, not code. The build already bundles npm packages for you.
 
 For an on-demand module (for example a PDF library), browser background work
 (such as CSV parsing), or a library worker, use `references/browser-builds.md`.

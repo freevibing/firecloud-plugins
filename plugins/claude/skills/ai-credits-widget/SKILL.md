@@ -41,10 +41,8 @@ POST /_firecloud/billing/request-free-credits
 GET  /_firecloud/billing/widget.js
 ```
 
-The same structured contract is returned by Platform MCP
-`get_platform_capabilities` as `generatedAppBilling`, so orchestrator,
-app-developer, and runtime agents can discover it without relying on prompt
-copies.
+Platform MCP returns the same contract as data:
+`get_platform_capabilities({ topic: "generatedAppBilling" })`.
 
 ### Balance and request status
 

@@ -1,12 +1,14 @@
 # App settings and metadata
 
-Read this for owner-controlled feature switches, public profile changes or
-starter-template metadata. `firecloud.json` is the App intent manifest, not
-Wrangler configuration; declare only settings the App needs.
+Read this to set feature switches, the icon, emails, install and notifications, or
+the App's public title and description. They live in `/app/firecloud.json`, which
+states what the App intends and is not Wrangler configuration. Declare only what the
+App needs.
 
 ## Feature switches
 
-Declare each App feature flag as an on/off switch in the top-level `switches` list in `/app/firecloud.json`:
+A switch lets the App's owner turn a feature on or off without a rebuild. Declare each
+one in the top-level `switches` list:
 
 ```json
 {
@@ -23,16 +25,26 @@ Declare each App feature flag as an on/off switch in the top-level `switches` li
 
 The App owner can change a published switch with `set_app_switch` in the Platform MCP.
 
-Use `get_app_summary` with `kind: "published"` to inspect current values. Preview starts from each declared default and has separate owner-set values. When adding switches to an existing published App, publish one version with both the declarations and the code that reads them. That publication installs the published declarations; later owner changes reach the running App in about a minute without republishing. On server requests, Firecloud replaces `X-Firecloud-App-Switches` with a JSON object of effective boolean values. Read that header in `/app/src/server.ts` and return only the values needed by the client from an App API route. The client can also GET `/_firecloud/switches` on its own origin. Treat switches as presentation controls, not authorization for paid or private operations.
+- **Read a switch on the server**: Firecloud sets the request header
+  `X-Firecloud-App-Switches` to a JSON object of the current on/off values. Read it in
+  `/app/src/server.ts` and return only the values the client needs from an API route.
+- **Read a switch in the browser**: GET `/_firecloud/switches` on the App's own origin.
+- **See the current values**: `get_app_summary` with `kind: "published"`.
+- **In preview**: each switch starts from its declared default and keeps values of its
+  own, apart from the published ones.
+- **Add switches to a published App**: publish one version with both the declarations
+  and the code that reads them. After that, a change by the owner reaches the running
+  App in about a minute, without publishing again.
+- **What a switch is not**: it shows or hides things. It never authorizes a paid or
+  private operation.
 
 ## Icon
 
 The App's icon is one file in `/app/public` that `firecloud.json` names in
-`"icon"`. Draw it with `initialize_app` `icon` for a new App and change it with
-`set_app_icon`; load `app-icons` for drawing guidance and logos. The platform
-makes the favicon, Apple touch icon and install manifest from it, so never add
-those by hand or load a tool pack for the icon. `"color"` beside it is the App's
-main colour as `#rrggbb`, which its sign-in page uses; setting the icon sets it.
+`"icon"`. The `app-icons` skill says how to draw it, change it and swap in a
+logo. The platform makes the favicon, Apple touch icon and install manifest from
+it, so never add those by hand or load a tool pack for the icon. `"color"` beside
+it is the App's main colour as `#rrggbb`, which its sign-in page uses.
 
 ## Emails
 
@@ -55,37 +67,36 @@ the App's notifications itself.
 
 Every published App can be installed from the browser. An App people come back
 to, a tracker, a shop for regulars or a team tool, offers it after something
-worth coming back to: call `add_install_part` and place `InstallOffer` as the
-`install-part` skill says. Never offer it on the first screen of a first visit.
+worth coming back to: place `InstallOffer` as the `install-part` skill says. Never
+offer it on the first screen of a first visit.
 
 ## Notifications
 
 A published App can tell its signed-in people when something happens while
 they are away: an order shipped, a booking, a reply, a reminder. Add the
-`notifications` binding, call `add_notifications_part`, place
-`NotificationsOffer` and send from the server with `notify`, as the
-`notifications-part` skill says. Never ask for permission before a tap.
+`notifications` binding, place `NotificationsOffer` and send from the server
+with `notify`, as the `notifications-part` skill says. Never ask for permission
+before a tap.
 
-## Public profile and starter metadata
+## Title and description
 
-App title and description are part of building the App. Keep a `firecloudTemplate`
-object with `title` and `description` in `/app/firecloud.json`, as the foundation
-requires. Use the App's actual purpose and supported behavior, preserve deliberate
-owner wording, and update it when that purpose changes. Preview reads these fields
-and replaces default or previously manifest-managed titles and descriptions;
-custom profile names and descriptions are preserved. Existing names without
-manifest provenance are preserved too. Renaming the chat or setting the HTML title alone does not
-supply a description. Writing metadata does not share or publish the App.
+Keep a `firecloudTemplate` object with `title` and `description` in
+`/app/firecloud.json`. Say what the App is really for and what it does, keep wording
+the owner chose, and update both when the App's purpose changes.
 
-For a separately requested public profile change, discover `update_agent_summary` in
-the optional App management tool pack. Load the pack if needed; its tools become
-available on the next message turn. Do not claim a profile update or repeatedly
-retry an unavailable tool. External harnesses should use the available surface's
-live schema rather than assuming App-chat tool packs exist there.
+- Preview reads them and replaces a default title or description, or one that came
+  from the manifest before. It keeps a name or description someone set themselves, and
+  any existing name whose origin is unknown.
+- Renaming the chat, or setting only the HTML title, does not supply a description.
+- Writing them does not share or publish the App.
+- Optional `thumbnailLight` and `thumbnailDark` take paths relative to `/app/public`.
+- The admin starter flow can fill in missing metadata. Writing the title and
+  description stays the builder's job.
 
-Optional `thumbnailLight` / `thumbnailDark` in `firecloudTemplate` use paths
-relative to `/app/public`. The admin starter flow can backfill metadata, but it
-does not replace the builder's responsibility to write the title and description.
+## Change the public profile when asked
+
+It is changed on the App's page in Firecloud, unless one of your tools does it. Do not
+claim an update you did not make.
 
 ## Sign-in and paid services
 

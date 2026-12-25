@@ -27,9 +27,10 @@ and binary results. See `cloudflare-platform-service-bindings` for errors.
 
 ## Read the contract for this task
 
-Use `read_skill_resource({ name: "cloudflare-platform-ai-service", path: "references/text.md" })`
-for a text feature. In a filesystem skill installation, open the same path inside
-this skill's directory. Read only the resources for the requested capability:
+Read only the resources for the requested capability. For a text feature:
+
+Read `skill://firecloud/platform/cloudflare-platform-ai-service/references/text.md` with `read_skill`. In a
+filesystem installation, open that path inside this skill's directory.
 
 | Need                                                                                | Resource                                                                                                                                               |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |

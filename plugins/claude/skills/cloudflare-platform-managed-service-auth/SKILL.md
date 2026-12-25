@@ -66,7 +66,7 @@ After `POST /_firecloud/auth/request-link` succeeds, always show a polished veri
 
 Show the same sign-in form inside a frame (the Firecloud preview, a template's "Try it", an embed); do not hide it when `window.top !== window.self`. The platform keeps the sign-in wherever the browser allows one, inside a page of another site too. Where this browser keeps none in that place, the code `POST` answers `409` with `{ code: "sign_in_not_kept", error }` before the code is used. Then replace the code form with `error` and a link that opens the App's own address (`window.location.href`) in a new tab (`target="_blank" rel="noreferrer"`), where the person signs in and stays signed in. Do not show that answer as a wrong code.
 
-For generated app tests only, `run_app_tests` provides short-lived signed test-auth values in `process.env.FIRECLOUD_TEST_AUTH_CONTEXT`, `process.env.FIRECLOUD_TEST_AUTH_SIGNATURE`, and `process.env.FIRECLOUD_TEST_AUTH_EMAIL`. The email uses the configured test inbox domain, currently `testinboxagent+<run-id>@tests.fire.cloud`, so full email smoke tests can route messages into `TestInboxAgent`. Fast tests can create a session without email delivery:
+For generated app tests only, the platform's test runner provides short-lived signed test-auth values in `process.env.FIRECLOUD_TEST_AUTH_CONTEXT`, `process.env.FIRECLOUD_TEST_AUTH_SIGNATURE`, and `process.env.FIRECLOUD_TEST_AUTH_EMAIL`. The email uses the configured test inbox domain, currently `testinboxagent+<run-id>@tests.fire.cloud`, so full email smoke tests can route messages into `TestInboxAgent`. Fast tests can create a session without email delivery:
 
 ```ts
 await page.goto("/");
@@ -173,8 +173,7 @@ On Firecloud hosting, returning visitors can also sign in with a passkey: their
 face, fingerprint or screen lock. The platform keeps each App's passkeys under
 `/_firecloud/auth/passkey/*`, bound to the App's own address, and a passkey
 sign-in gives the same session and roles as an email code. Use the tested
-parts: call `add_sign_in_parts` and place them as the `sign-in-parts` skill
-says. Do not write passkey or WebAuthn code by hand: those paths are called
+parts: place them as the `sign-in-parts` skill says. Do not write passkey or WebAuthn code by hand: those paths are called
 through the parts. The parts show only where passkeys work, so the email form
 stays.
 

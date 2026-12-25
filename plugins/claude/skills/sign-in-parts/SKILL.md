@@ -22,17 +22,19 @@ file.
 
 ## Placing them
 
-In this chat, call `add_sign_in_parts`. It writes the files under the App's
-root and leaves each alone when it differs from the tested one. Do not retype
-the source, and do not write passkey, WebAuthn or OAuth code by hand.
+Call `add_sign_in_parts` with the App's `appHandle`, and `workspaceFingerprint` from
+`get_app_workspace_state` as `expectedWorkspaceFingerprint`. It writes the files under the App's root and leaves each alone when it differs from the tested one.
+
+Without Firecloud's tools, copy the files from the end of this skill, unchanged,
+to the paths given above them.
+
+Do not retype the source, and do not write passkey, WebAuthn or OAuth code by
+hand.
 
 Call it also when the App has the parts already. A copy placed before a part
 existed lacks it, and the tool names what the copy lacks: call it again with
 `replace: true` to put the tested file in its place. A change made inside the
 file is lost, so keep the App's own changes in its pages and stylesheet.
-
-A builder without that tool copies the files from the end of this skill,
-unchanged, to the paths given above them.
 
 ## The parts
 
