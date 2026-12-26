@@ -54,8 +54,7 @@ For active failure diagnosis, use `references/debug-and-browse.md`.
 
 1. Derive concrete acceptance criteria from the requested behavior. Complete
    related edits before each build; larger features may use working checkpoints.
-   Keep substantial UI, data and logic in focused modules, and write an accurate
-   `firecloudTemplate` title and description before the final preview.
+   Keep substantial UI, data and logic in focused modules.
 2. Run the relevant isolated behavior checks. Finish saved test-file edits before
    the final preview: the publication guard compares the whole workspace,
    including tests. Inline checks do not change that fingerprint.

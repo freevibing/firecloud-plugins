@@ -478,7 +478,7 @@ DROP TABLE items;
 
 ### `/app/firecloud.json`
 
-Holds the manifest with the database; add the `icon` and `color` your App has.
+Holds the manifest with the database; copy `assets` and `bindings` into the one your App has.
 
 ```json
 {

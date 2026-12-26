@@ -24,10 +24,11 @@ the skill for each of those.
 
 1. Read the one recipe that is closest in **how it works**, not in its subject. Read no
    others.
-2. Call `initialize_app` with your App's `title`, the `icon` you drew, and the recipe's
-   `src/styles.css` as `styles`. Leave out `component`.
-3. Write the recipe's other files, changed for your App. `src/theme.css` and
-   `firecloud.json` replace the ones that are there.
+2. Call `initialize_app` with your App's `title` and `description`, the `icon` you drew,
+   and the recipe's `src/styles.css` as `styles`. Leave out `component`.
+3. Write the recipe's other files, changed for your App. `src/theme.css` replaces the one
+   that is there. Your `firecloud.json` already holds what you gave `initialize_app`: add
+   only what the recipe needs besides.
 4. Replace the look: name, words, lettering, colours and the one drawn idea belong to the
    recipe's subject. `app-design` says how to find your own.
 5. Write all visible words in the language of the person you build for.

@@ -394,7 +394,7 @@ export function useSteep(seconds: number) {
 
 ### `/app/firecloud.json`
 
-Holds the manifest; add the `icon` and `color` your App has.
+Holds the manifest; the one your App was created with has all of it already.
 
 ```json
 {

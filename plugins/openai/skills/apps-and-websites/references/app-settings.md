@@ -80,14 +80,18 @@ before a tap.
 
 ## Title and description
 
-Keep a `firecloudTemplate` object with `title` and `description` in
-`/app/firecloud.json`. Say what the App is really for and what it does, keep wording
-the owner chose, and update both when the App's purpose changes.
+The call that creates the App saves its `title` and `description` in the
+`firecloudTemplate` object of `/app/firecloud.json`. Add there what is missing, and
+change both when the App's purpose changes. Say what the App is really for and what it
+does, and keep wording the owner chose.
 
 - Preview reads them and replaces a default title or description, or one that came
   from the manifest before. It keeps a name or description someone set themselves, and
   any existing name whose origin is unknown.
 - Renaming the chat, or setting only the HTML title, does not supply a description.
+- An App without its own title and description can't be published. Search engines,
+  shared links and Templates show both, so write them for the people who will use the
+  App, in their language.
 - Writing them does not share or publish the App.
 - Optional `thumbnailLight` and `thumbnailDark` take paths relative to `/app/public`.
 - The admin starter flow can fill in missing metadata. Writing the title and

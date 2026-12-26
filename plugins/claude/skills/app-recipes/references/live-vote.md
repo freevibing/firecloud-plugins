@@ -577,7 +577,7 @@ export class Room extends DurableObject {
 
 ### `/app/firecloud.json`
 
-Holds the manifest with the room; add the `icon` and `color` your App has.
+Holds the manifest with the room; copy `assets`, `websocket_routes` and `bindings` into the one your App has.
 
 ```json
 {

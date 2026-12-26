@@ -616,7 +616,6 @@ export const GAME: GameCard = {
   `{ "type": "app_events", "name": "APP_EVENTS" }`, `appEvents` for the score
   event, and `mcpServer` tools `get_game_card` and `list_scores` backed by the
   `/_firecloud/mcp-tools/*` routes so agents can read the game without HTML.
-  A template also sets `firecloudTemplate.title/description`.
 - `public/thumbnail.svg` (640×360) is a designed cover, not a screenshot: a
   gradient background from the dark palette, a soft radial accent glow,
   simple clip-art of the play (the hero, the arena, the projectile's arc) and

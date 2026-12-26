@@ -17,15 +17,18 @@ icon, and never load a tool pack for it.
 `firecloud.json` `"color"` keeps the App's main colour as `#rrggbb`, and the
 App's sign-in page uses it. It is the icon's background colour.
 
-Always draw one for a new App, without being asked. After `initialize_app`, save
-the drawing as `/app/public/icon.svg` with `write_app_file`, and name it in
-`/app/firecloud.json`, beside what the file already holds:
+`initialize_app` takes `icon` for a new App. Always draw one, without being asked.
+It saves the file and names it in `firecloud.json`, with the colour of the
+drawing's background square as `"color"`.
+
+To replace it later, or when the App has none, save the drawing as
+`/app/public/icon.svg` with `write_app_file`, and name it in `/app/firecloud.json`,
+beside what the file already holds:
 
 ```json
 { "icon": "/icon.svg", "color": "#1f6feb" }
 ```
 
-To replace it later, save the new drawing in the same file and update `"color"`.
 Call `preview_app` afterwards to show it.
 
 ## Draw a good small icon

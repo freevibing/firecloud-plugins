@@ -14,22 +14,22 @@ is all you need; the table at the end says what to read for anything more.
    no API, database, AI, sign-in, MCP or events. For an open request, or a shared list,
    a live room, a tool or a place's website, `app-recipes` has a working App to start from.
 2. Choose the look with `app-design`, unless the person already decided it.
-3. Call `initialize_app`, without listing or reading `/app`. Give it a `title`
-   and a `component` that draws the main screen: the App's name, its layout and
-   placeholder content.
+3. Call `initialize_app`, without listing or reading `/app`. Give it the App's `title`,
+   a one-sentence `description`, an `icon` you draw and a `component` that draws the
+   main screen: the App's name, its layout and placeholder content.
 4. Call `preview_app` at once. The person is watching and should see their App soon.
    Firecloud tells them it is still being built, so never write that into the App.
 5. Build the rest: the real content, then data, server routes and sign-in where the
    request needs them. Load a capability's skill before you add it.
-6. Write the App's title and description in `firecloud.json`.
-7. Check the result as "Check that it works" says, and fix what you find.
+6. Check the result as "Check that it works" says, and fix what you find.
 
 ### What `initialize_app` takes and makes
 
 It creates the build files, the page, `src/App.tsx`, CSS types and a light/dark
 theme bootstrap. There is no Worker until you add `src/server.ts`.
 
-- `title`: the browser title.
+- `title`: the App's name, for the browser tab and the App's profile.
+- `description`: one short sentence for the profile, on what a person can do with the App.
 - `component`: optional, a complete default-export React module for `src/App.tsx`. It may
   import only `react`, `react-dom` and `./styles.css`, because no other module exists
   yet. Without it the page is empty.
@@ -112,9 +112,8 @@ There is no theme module or hook to import.
 
 ## Name and describe the App
 
-Write both in `firecloud.json` once the purpose is clear, before the final preview. Say
-in one short sentence what a person can do with it. Keep wording the owner wrote, and
-never leave placeholders:
+The call that creates the App saves the title and description you give it in
+`firecloud.json`:
 
 ```json
 {
@@ -125,8 +124,11 @@ never leave placeholders:
 }
 ```
 
-The preview carries them to the App's profile and keeps a name or description someone
-chose there. No other tool or publication is needed.
+- Write there yourself only when one is missing, as in an imported project, or when the
+  App's purpose changed.
+- Keep wording the owner wrote, and never leave placeholders.
+- The preview carries both to the App's profile and keeps a name or description someone
+  chose there. No other tool or publication is needed.
 
 ## Check that it works
 
