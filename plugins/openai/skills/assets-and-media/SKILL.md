@@ -82,18 +82,48 @@ checks without a preview.
 
 ## Keep pictures light
 
-Every visitor downloads a picture exactly as it is stored, on a phone too. A
-generated or uploaded picture usually has several times the pixels and bytes its
-place on the screen needs.
+A generated or uploaded picture usually has several times the pixels and bytes its
+place on the screen needs, and a plain `src` sends all of them, on a phone too.
 
 - Size a picture to about twice the width it is shown at: some 800 pixels for a
   card, 1600 to 2000 for a full-width picture, 512 or 1024 for a game texture.
 - Use WebP or JPEG for photos and painted pictures. PNG is for flat graphics, and
   for transparency when WebP will not do.
+- Saving a generated picture under `/app/public` sizes it for you: at most 1600
+  pixels on its longest side, in the format its file name ends in.
+- End the path of a photo or painted picture in `.webp`. `maxSidePx` sets another
+  size, and `originalSize` keeps a picture people download or zoom into.
 - When large originals are the point, as in a photo archive, keep them and show a
   smaller copy in lists.
 
-Resize and compress pictures before you upload them.
+A published App also sends smaller copies of its own PNG, JPEG and WebP files: add
+`?fc-width=<pixels>` to the address. Let the browser choose for any picture shown
+wider than about 300 pixels:
+
+```html
+<img
+  src="/images/hero.webp?fc-width=800"
+  srcset="
+    /images/hero.webp?fc-width=400   400w,
+    /images/hero.webp?fc-width=800   800w,
+    /images/hero.webp?fc-width=1200 1200w,
+    /images/hero.webp?fc-width=1600 1600w
+  "
+  sizes="(min-width: 800px) 50vw, 100vw"
+  alt="The garden in June"
+/>
+```
+
+- Widths are 400, 800, 1200 and 1600; others round up, and above 1600 you get the
+  original. Leave the original out of `srcset`, or sharp screens download it.
+- Set `sizes` to the width the picture really has in the layout.
+- Previews, Apps on their own servers and pictures your code answers with ignore
+  `fc-width` and send the whole file, so keep the stored file sensible too.
+
+Resize and compress pictures before you upload them. For pictures already under
+`/app/public`, `shrink_app_images` does it without the bytes passing through you.
+With `format: "webp"` files are renamed, so replace each `previousPath` in the
+App's code.
 
 ## Child Apps
 

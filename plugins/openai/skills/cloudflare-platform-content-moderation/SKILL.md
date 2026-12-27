@@ -104,7 +104,9 @@ type ModerationDecision =
 
 Decision handling rules:
 
-- `allow` → approve/publish.
+- `allow` → mark the item approved for its existing audience. Follow
+  `cloudflare-moderated-user-media-starter` for server-side access checks.
+  A content decision neither grants access nor scans for malware.
 - `review` → keep pending and show in owner/admin review queue; do not tell the user they violated policy.
 - `blocked` → reject with neutral language.
 - `unavailable` → keep pending and show retry / “moderation unavailable”. Do not reject as unsafe.
@@ -135,7 +137,7 @@ await env.MEDIA_SERVICE.moderate(
 
 Multipart media uploads can pass `type=image|video`, `models`, and `media=<file>`.
 
-JSON media inputs can use `url`, `mediaUrl`, `videoUrl`, `imageUrl`, `fileUrl`, or `contentUrl`. Recorded browser media can also use `dataUrl`/`mediaDataUrl`, or `base64`/`mediaBase64` with `mediaType` and optional `fileName`; the platform converts those to provider multipart upload. Prefer R2/public URLs for large files.
+JSON media inputs can use `url`, `mediaUrl`, `videoUrl`, `imageUrl`, `fileUrl`, or `contentUrl`. Recorded browser media can also use `dataUrl`/`mediaDataUrl`, or `base64`/`mediaBase64` with `mediaType` and optional `fileName`; the platform converts those to provider multipart upload. Use URLs only for files already public. Never publish private bytes to make checking easier.
 
 ## Cost-saving video guidance
 
@@ -183,9 +185,9 @@ Do not hide moderation costs. Mention credits in the owner-facing setup flow and
 
 - Show upload pending state: “Checking media before publishing…”.
 - Store content as `pending_review` until moderation passes.
-- Auto-publish only when `decision.status === "allow"` and `decision.publishable === true`.
+- Auto-publish only a version explicitly intended for the public, with `decision.status === "allow"` and `decision.publishable === true`.
 - Send `review` results to an owner/admin review queue rather than deleting silently.
-- Provide an authenticated “my uploads” list that includes the uploader's own `pending_review` and `rejected` media. The public feed can filter to `approved`, but pending uploads must not disappear.
+- Provide an authenticated “my uploads” list that includes the uploader's own `pending_review` and `rejected` media. Any public feed must require both approval and a public audience.
 - Store moderation request id, reason, code/status, and checked-at timestamp.
 - For `unavailable`, keep content pending and offer retry; do not treat provider/request failures as unsafe content.
 - Keep user-facing rejection language neutral.

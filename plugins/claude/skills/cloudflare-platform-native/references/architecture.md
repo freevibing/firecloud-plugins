@@ -32,10 +32,10 @@ examples.
 ## Credentials
 
 App code never receives an API key, password, token or other credential. That includes the
-manifest, logs and what you send to a Flow.
+manifest, logs and what you send to a Flow. Never ask for credentials in chat.
 
-Custom HTTP Connections are not available here. Say so, and build the parts that work without
-the credential.
+For external HTTP APIs, check the caller’s access in `cloudflare-platform-service-bindings`
+before promising setup.
 
 Never use `secret_ref`, a function that returns the plain secret, or a general request that
 adds a credential. Databases outside Firecloud and mTLS profiles are paused until a broker can

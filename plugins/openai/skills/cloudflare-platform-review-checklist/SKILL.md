@@ -115,8 +115,9 @@ Use `cloudflare-platform-content-moderation` and
 - Offer moderation, obtain the owner's choice and disclose credit costs before
   adding it. Text moderation is owner-requested, report-triggered or a high-risk
   gate, not automatic processing of every message/comment.
-- A moderated App has a public approved feed, the uploader's pending/rejected
-  items and an owner/admin review queue. Pending uploads must not disappear.
+- Verify the uploader sees pending and rejected items and authorized reviewers
+  can act. Approval alone never grants access. Check public listings, private
+  downloads and revocation as different viewers, including direct file links.
 - Preserve `moderation_request_id`, `moderation_reason`, `moderation_code` and
   `moderation_checked_at`, with billing and error states.
 

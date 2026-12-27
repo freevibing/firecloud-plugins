@@ -44,12 +44,6 @@ Read only when the focused capability skill does not cover the manifest or runti
       "values": { "API_ORIGIN": "https://api.example.com", "REGION": "eu" }
     },
     {
-      "type": "connection",
-      "name": "CUSTOMER_DIRECTORY",
-      "connectionProfileId": "firecloud-connection-profile-id",
-      "kind": "http_service"
-    },
-    {
       "type": "queue",
       "name": "JOBS",
       "consumer": {
@@ -141,34 +135,10 @@ Read only when the focused capability skill does not cover the manifest or runti
 
 Generated App code is untrusted and must never receive reusable credentials.
 `secret_ref`, `env.NAME.get()`, raw Hyperdrive connection strings, and generic
-credentialed fetch are unavailable. Select an org-owned `http_service`
-Connection profile and call one of its named operations. Firecloud's trusted
-broker owns the origin, method, credential injection, input schema, redirect
-policy, response size, and returned fields. Never invent a Connection profile
-id or place credential values in `firecloud.json`.
+credentialed fetch are unavailable. Never request a credential in chat.
 
-Naming a Connection never lets the App use it. Whoever made the Connection, or a
-workspace admin, allows this App on the App's page. Until then publishing is
-refused with a sentence saying who can allow it; pass that sentence on as it is
-and don't work around it.
-
-Each operation's `access` says who a call acts for, and the broker checks it
-before any credential is read. `signed_in`, the default, needs a signed-in
-person using the App, and `owner` needs the App's owner. Pass the current request
-so the host's signature for that person travels with the call:
-
-```ts
-const customer = await env.CUSTOMER_DIRECTORY.call(
-  "getCustomer",
-  { path: { customerId } },
-  request,
-);
-```
-
-Without that person the call is refused. `signed_in` does not choose whose record
-a person may ask for; the App still checks that. Use `access: "app"` only for an
-operation that public pages or scheduled work may reach with no person behind
-them, because then the App itself decides who gets the result.
+For external HTTP APIs, check the caller’s access in `cloudflare-platform-service-bindings`
+before promising setup.
 
 Cloudflare Secrets Store is reserved for Firecloud's low-cardinality platform
 roots. Tenant credentials are managed through Firecloud Connections, but their

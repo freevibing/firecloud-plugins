@@ -13,9 +13,12 @@ a service's id, its calls or their inputs. Each result gives:
 - `manifestBinding`: what to put in `firecloud.json`, changing `name` if you like.
 - `calls`: each call's name, what it does, its input, whether it changes something,
   and `answers`, the fields that come back. One marked `file: true` hands over a file.
-- `callsAreLive`: this service says what its calls are only to someone connected, so
-  `calls` is empty. Ask the person to connect it from the + in this chat, then look it
-  up again. Never guess its calls. Once it's connected, `calls` has them and this is gone.
+- `callsAreLive`: the list needs a connected account. In Firecloud App chat, connect
+  from + if offered and look up the service again. If you cannot see the calls, say so.
+  A chat login gives the App no permission to use it.
+- `appLogin`, when present, describes the shared account option. Its `blockedMoneyCalls`
+  lists calls forbidden through that account, even if they appear in `calls`. For example,
+  discovering Stripe does not let a shared login transfer money or run a marketplace.
 - `useInTheAppServer`: the code to start from, with the binding's real name.
 - `canConnect`: whether someone can connect it yet, on `cloud` and on an `ownServer`.
   When it's false where this App will run, say that the service isn't ready there
@@ -24,7 +27,8 @@ a service's id, its calls or their inputs. Each result gives:
 
 If nothing comes back, the service isn't on the list. Below is what to do when someone
 has its address. With no address and no server in mind, say so plainly and don't ask
-anyone for a key or token.
+anyone for a key or token. For a regular HTTP API, follow this skill's external service
+guidance. An HTTP origin is not an MCP server address.
 
 ## A service that isn't on the list
 
@@ -121,7 +125,7 @@ company's shared calendar, name the service as the App's own:
 - The account is a login that belongs to the workspace. It is connected on the App's
   page, with a sign-in or a key, by someone who may change the App; another App can use
   the same login. Only whoever connected it, or a workspace admin, lets an App use it.
-  Never ask anyone for a key in the App itself, and never name a login in the App's
+  Never ask for a key in chat or the App itself, and never name a login in the App's
   code: that never lets the App use it.
 - `call` and `status` take the request as before, so Firecloud records who asked. It runs
   for everyone using the App, signed in or not. `callFor` is refused.

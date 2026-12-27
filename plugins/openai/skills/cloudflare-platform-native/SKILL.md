@@ -1,6 +1,6 @@
 ---
 name: "cloudflare-platform-native"
-description: "Choose a capability: which skill and binding an App needs for saved data, sign-in, AI, live use, media, email, another product or an API key."
+description: "Choose a capability for saved data, sign-in, AI, live use, media, email, another product or an API key. Check who can sell, marketplace sellers, split payments, release on approval, transfers and checkout demos."
 ---
 
 # Choose the capability the App needs
@@ -29,6 +29,8 @@ filesystem installation, open the same files in the skill's directory.
 
 ## People and live use
 
+- Sales, commissions, transfers or a checkout demo: read `references/selling.md`
+  before building. A connector cannot grant payment authority.
 - Sign-in, users, sessions, codes or passkeys: `cloudflare-platform-managed-service-auth`;
   passkeys also need `sign-in-parts`. Never write token tables, sign-in emails or WebAuthn.
 - Chat, presence, multiplayer or anything that updates live: `cloudflare-platform-realtime`
@@ -83,21 +85,22 @@ skill's `references/architecture.md` has the steps for adding any of them.
 Call `find_connectors` with that name first, before any code or tables, even for a name you
 do not recognise. Then read `cloudflare-platform-service-bindings`, resource
 `references/connectors.md`. The people using the App connect their own accounts, or the App
-has one of its own that everyone reaches. Never guess a service's calls, and never build your
-own copy of a service people already have accounts on.
+has a shared login that cannot move money. A chat connection gives the App no access.
+Never guess calls or build your own copy of a service people already use.
 
 ## When something needs a key or password
 
 Does the App need an API key, password, token or other credential?
-Generated App code must not receive it.
+Generated App code must not receive it. Never request or paste credentials in chat.
 
-Custom HTTP Connections are not available here. Say so, and build the parts that work without
-the credential.
+Check `get_platform_capabilities` for a `connections` topic. If listed, follow it
+and the live `cloudflare-platform-service-bindings` skill for secure setup and App
+permission. Otherwise continue without credentialed HTTP calls.
 
 ## What is available now
 
 This summary is generated from the platform. A manifest that is accepted does not prove a
-binding works, so never present an unavailable one as working. `cloudflare-platform-bindings`
+binding works or that this caller can set one up. `cloudflare-platform-bindings`
 has each binding's options.
 
 <!-- GENERATED:resource-provider-summary:start -->

@@ -1,13 +1,29 @@
 ---
 name: "cloudflare-moderated-user-media-starter"
-description: "Build user media uploads with consented moderation, uploader status, and an owner review queue."
+description: "Keep uploaded media private, share with specific people or publish a preview. Add moderation with consent, uploader status and a review queue."
 ---
 
 # Starter: Moderated User Media
 
 Use this starter when a generated app lets end users upload, record, publish, or share videos/images/audio-visual posts, profile videos/photos, public galleries, feeds, marketplace media, classroom/kids media, dating/social media, or other user-generated media.
 
-This starter is mandatory for user media apps. Do not only call `MEDIA_SERVICE`; implement the full moderation workflow so pending/rejected content has an owner/user-visible place to go.
+## Decide who can read each file
+
+Start private. A content check answers whether an item passed review. It never
+grants permission to share it. A file type check and a moderation result also
+say nothing about malware. Keep unverified files out of distribution where a
+scan is required.
+
+- A personal draft that nobody else should reach can use
+  `cloudflare-platform-user-files`. For shared files, authorize each read on the
+  server before looking up the bytes in R2.
+- Give every version its own unguessable id and immutable storage key. A public
+  thumbnail is a separate item with its own review, title and audience. Strip
+  private metadata. Never fall back to the original if the thumbnail is missing.
+- Take the viewer's App user id from the signed-in request, following
+  `cloudflare-platform-managed-service-auth`. Check permission to publish or
+  grant access on the server. Never accept a storage key, grant, approval or
+  actor id as proof from the caller.
 
 ## Ask before adding
 
@@ -17,7 +33,10 @@ Recommend moderation, but ask the owner before implementation and disclose credi
 This app lets end users upload or record media. I recommend managed moderation before public publishing. It uses platform credits. For video, the cost-controlled default is to sample 4 frames uniformly across the video. Should I add this moderation workflow?
 ```
 
-If the owner says yes, implement the full pattern below.
+If the owner says yes, use the managed checks below. If they decline, omit
+the media service and its calls. Keep the access checks. Where review is
+required, keep uploads pending for authorized human review. Never report an
+automatic check that did not run.
 
 ## Required bindings
 
@@ -39,15 +58,19 @@ Use app-specific names if useful (`VIDEO_BUCKET` is fine), but keep the role cle
 
 ## Required schema
 
-Create forward-only migrations. Do not edit already-applied migrations destructively.
+Example for a new App with private, shared and public uploads. For existing
+tables follow `apps-and-websites`, resource `references/storage-and-migrations.md`.
+Keep existing explicit audiences. Never infer a public audience from old approval
+records. Leave unknown audiences private.
 
 ```sql
 CREATE TABLE IF NOT EXISTS media_items (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   title TEXT NOT NULL,
-  author_user_id TEXT,
-  author_email TEXT NOT NULL,
-  r2_key TEXT NOT NULL,
+  author_user_id TEXT NOT NULL,
+  r2_key TEXT NOT NULL UNIQUE,
+  audience TEXT NOT NULL DEFAULT 'private'
+    CHECK (audience IN ('private', 'shared', 'public')),
   media_type TEXT NOT NULL, -- image | video
   moderation_status TEXT NOT NULL DEFAULT 'pending_review', -- approved | pending_review | rejected
   moderation_request_id TEXT,
@@ -58,26 +81,83 @@ CREATE TABLE IF NOT EXISTS media_items (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS media_readers (
+  media_id TEXT NOT NULL REFERENCES media_items(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL,
+  PRIMARY KEY (media_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS media_reviewers (
+  media_id TEXT NOT NULL REFERENCES media_items(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL,
+  PRIMARY KEY (media_id, user_id)
+);
+
 CREATE INDEX IF NOT EXISTS media_items_public_idx
-  ON media_items(moderation_status, created_at);
+  ON media_items(audience, moderation_status, created_at);
 
 CREATE INDEX IF NOT EXISTS media_items_author_idx
-  ON media_items(author_email, created_at);
+  ON media_items(author_user_id, created_at);
 
 CREATE INDEX IF NOT EXISTS media_items_review_idx
   ON media_items(moderation_status, created_at);
 ```
 
-If the app already has a `videos`/`photos` table, add equivalent columns with a new idempotent migration:
+## List and deliver only what this viewer can read
 
-```txt
-moderation_status
-moderation_request_id
-moderation_reason
-moderation_code
-moderation_checked_at
-updated_at
+Skip the public feed in a private App. For a public feed, return only public
+fields and link to the file route by id. Use the same filter for search,
+previews, counts and realtime updates.
+
+```sql
+SELECT id, title, media_type, created_at FROM media_items
+WHERE audience = 'public' AND moderation_status = 'approved'
+ORDER BY created_at DESC LIMIT 50;
 ```
+
+For each download, bind the item id to `?1` and the authenticated viewer id
+to `?2` (SQL null for a visitor). A shared file needs a current grant for
+that exact item. Remove the grant when access ends. If another record owns
+the right, such as enrollment in a course, check that live record instead of
+copying a grant that could go stale.
+
+```sql
+SELECT r2_key FROM media_items AS item
+WHERE id = ?1 AND moderation_status = 'approved'
+  AND (audience = 'public' OR (audience = 'shared' AND EXISTS (
+    SELECT 1 FROM media_readers
+    WHERE media_id = item.id AND user_id = ?2
+  )));
+```
+
+If the query finds nothing, return the same 404 as for a missing item. Otherwise
+stream only that key from the private bucket. Keep the key on the server. Use
+`Cache-Control: private, no-store` for revocable access, including on metadata
+and range requests. Use safe content types and attachment delivery for untrusted
+downloads. Do not leave a permanent public URL to a private file.
+
+## Inspect an upload privately
+
+Give the uploader and assigned reviewers a separate authenticated route to
+the file itself. Bind the item id and signed-in user id in the same order as
+above. Use the same private streaming and 404 rules. A reader grant never
+qualifies someone to inspect a pending upload.
+
+```sql
+SELECT r2_key FROM media_items AS item
+WHERE id = ?1 AND (author_user_id = ?2 OR (
+  moderation_status = 'pending_review' AND EXISTS (
+    SELECT 1 FROM media_reviewers
+    WHERE media_id = item.id AND user_id = ?2
+  )
+));
+```
+
+Only authorized staff can assign reviewers. Keep assignments current, remove
+them when access ends and check them again when approving or rejecting a
+pending item. Authorship alone never grants review authority. Approval changes
+only the moderation state. Keep uploader status visible when inspection is
+restricted, for example while a file is quarantined.
 
 ## Required routes
 
@@ -85,28 +165,32 @@ Implement all relevant routes. Names may vary, but the capabilities must exist.
 
 ```txt
 POST /api/media
-  Auth required. Upload/record media, save to R2, call MEDIA_SERVICE, insert row.
+  Auth required. Save privately in R2, create a pending row and request the agreed checks.
 
 GET /api/media
-  Public feed. Return approved items only.
+  Optional public feed. Require both public audience and approved status.
 
 GET /api/my/media
   Auth required. Return current user's items across approved/pending_review/rejected.
 
 GET /api/admin/review/media
-  Owner/admin only. Return pending_review items.
+  Return only pending_review items this reviewer is authorized to inspect.
 
 POST /api/admin/review/media/:id/approve
-  Owner/admin only. Set moderation_status='approved'.
+  Authorized reviewer for this item only. Set moderation_status='approved'.
 
 POST /api/admin/review/media/:id/reject
-  Owner/admin only. Set moderation_status='rejected'.
+  Authorized reviewer for this item only. Set moderation_status='rejected'.
 
 GET /api/media/:id/file
-  Return file only if item is approved OR requester is author/owner/admin.
+  Apply the download query above before reading any bytes.
+
+GET /api/media/:id/inspection
+  Require sign-in. Apply the private inspection query before reading any bytes.
 ```
 
-If you do not implement owner/admin role handling yet, still implement `GET /api/my/media` and keep pending media visible to the uploader.
+Without reviewer roles, keep the uploader's list and inspection route and
+leave reviewer assignments empty.
 
 ## Moderation request contract
 
@@ -142,6 +226,10 @@ const result = await env.MEDIA_SERVICE.moderate(
 );
 ```
 
+A browser can send frames unrelated to the uploaded file. Use those samples
+for triage. When publication requires checking the video itself, keep it
+pending until an authorized reviewer or a trusted check inspects that version.
+
 Only use `moderationMode: "full_video"` after explicit owner opt-in because provider cost can multiply by analyzed frames.
 
 ## Decision handling
@@ -162,13 +250,14 @@ Mapping:
 
 | decision.status    | DB status                  | UX                                                |
 | ------------------ | -------------------------- | ------------------------------------------------- |
-| `allow`            | `approved`                 | Published / visible publicly                      |
+| `allow`            | `approved`                 | Available to its chosen audience                  |
 | `review`           | `pending_review`           | Saved, awaiting review                            |
 | `blocked`          | `rejected`                 | Not published                                     |
 | `unavailable`      | `pending_review`           | Saved, moderation unavailable; retry/review later |
 | `credits_required` | no insert or pending draft | Show top-up/billing                               |
 | `auth_required`    | no insert                  | Show sign-in                                      |
 
+Apply `allow` only to the bytes actually checked on a successful response.
 Non-200 moderation responses are not unsafe content. Parse JSON if possible and use `decision.status`. Provider failures should never become `rejected`; keep pending/retry.
 
 Store these fields on the media row:
@@ -232,13 +321,17 @@ async function createMedia(request: Request, env: Env) {
   }
 
   const moderationStatus =
-    status === "allow"
+    moderationRes.ok &&
+    file.type.startsWith("image/") &&
+    status === "allow" &&
+    moderationJson.decision.publishable === true
       ? "approved"
       : status === "blocked"
         ? "rejected"
         : "pending_review";
 
-  // Store file in R2, insert row with moderation fields, then return item.
+  // Store privately, record the moderation fields and return the uploader's
+  // status and audience. Never return the storage key or raw provider data.
 }
 ```
 
@@ -285,15 +378,23 @@ async function sampleVideoFrames(file: File, count = 4): Promise<string[]> {
 
 ## UI requirements
 
-After upload, show the returned item even if it is not public yet.
+After upload, show the uploader the saved status and actual audience.
 
-- `approved`: “Published” and visible in public feed.
+- `approved`: show who can see it. Say “Published” only after it is actually public.
 - `pending_review`: “Saved — awaiting review” or “Saved — moderation unavailable, review pending”.
 - `rejected`: “Not published”.
 - `credits_required`: show top-up UI.
 - `auth_required`: show sign-in.
 
 Do not refresh only the public feed after upload; also refresh `GET /api/my/media` or update local state with the POST response.
+
+## Check access after a change
+
+With separate test users, approve a private upload and check that a visitor
+can neither find nor download it. Share it with one person, check the bytes,
+revoke access and try the same URL again. Publish a separate preview and prove
+that its original stays private. Check pending and rejected items in the
+uploader view and their absence from other people's results.
 
 ## Anti-patterns
 

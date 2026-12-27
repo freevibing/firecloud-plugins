@@ -1,6 +1,6 @@
 ---
 name: "cloudflare-platform-service-bindings"
-description: "Connect an App to other services and Apps: people's own accounts such as Google Calendar, Slack or Notion, outside APIs, another App, and Firecloud's own services. Use Firecloud binding types, never raw service or Workflow bindings."
+description: "Connect an App to other services and Apps: people's own accounts such as Google Calendar, Slack or Notion, shared App logins, HTTP Connections, API keys and secrets, another App, and Firecloud's own services. Use Firecloud binding types, never raw service or Workflow bindings."
 ---
 
 # Service Bindings
@@ -27,14 +27,23 @@ account, where nothing checks who the App is or what it may do.
 | run its own long work, step by step           | `app_workflow` (the App's own Workflow class)                                                  |
 | call another App's operations                 | that App's `mcpServer` tools; see `apps-and-websites` resource `references/app-integration.md` |
 | read another published App's public route     | a plain `fetch()` to its `https://<name>.firecloud.app` URL                                    |
-| call an external API with a stored credential | `connection`                                                                                   |
-| let people use their own account on a service | `connector`; see this skill's `references/connectors.md`                                       |
+| use an individual account or shared App login | `connector`, see this skill's `references/connectors.md`                                       |
 
-`cloudflare-platform-bindings` lists every binding type and where each one
-works. Its `references/provider-examples.md` owns Flow capability manifests,
-start/status/cancel calls and brokered Connection operation examples. Read only
-the relevant section; follow the gated credential boundary in
-`cloudflare-platform-native` before choosing an external Connection.
+## Connect to an external service
+
+Look up the service with `find_connectors`. A chat connection can help discover calls.
+It gives the App no access. For each person's own account, use the returned connector
+binding. For one account shared by everyone, add `"connection": "app"` and arrange
+access on the App's page. Shared logins cannot move money. Never work around that
+restriction with a custom API or ask for credentials in chat.
+
+Check `get_platform_capabilities`. If it lists `connections`, read that topic for
+the available vault and profile tools. The App needs separate permission and never
+receives the credential. Otherwise check `connectors` for the access limit and
+continue without credentialed HTTP calls.
+
+`cloudflare-platform-bindings` lists each binding's availability and has Flow examples
+in `references/provider-examples.md`.
 
 ## Call pattern
 
