@@ -80,6 +80,23 @@ otherwise use an Asset upload/attachment tool.
 `public/images/hero.webp`. `preview_app` type-checks first; `run_app_typecheck`
 checks without a preview.
 
+## Keep pictures light
+
+Every visitor downloads a picture exactly as it is stored, on a phone too. A
+generated or uploaded picture usually has several times the pixels and bytes its
+place on the screen needs.
+
+- Size a picture to about twice the width it is shown at: some 800 pixels for a
+  card, 1600 to 2000 for a full-width picture, 512 or 1024 for a game texture.
+- Use WebP or JPEG for photos and painted pictures. PNG is for flat graphics, and
+  for transparency when WebP will not do.
+- When large originals are the point, as in a photo archive, keep them and show a
+  smaller copy in lists.
+
+Resize and compress pictures before you upload them.
+
+## Child Apps
+
 An App's own assistant that builds child Apps has tools of its own for this. It
 checks with `run_child_app_typecheck`, then `preview_child_app`, and brings in a
 file with:
