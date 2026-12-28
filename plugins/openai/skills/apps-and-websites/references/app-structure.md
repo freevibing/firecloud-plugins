@@ -23,8 +23,8 @@ Use a full-stack Cloudflare app rooted at `/app`:
 /app/public/images/...     # images, robots.txt, fonts, etc.
 ```
 
-The initializer accepts one complete `src/App.tsx` because no other local module
-exists yet. After initialization, extract substantial UI sections, routes and
+The initializer accepts one complete `src/App.tsx`. Choosing a design system also
+supplies `src/design.tsx` and `src/design.css` with versions in `design-system.json`. After initialization, extract substantial UI sections, routes and
 features into focused files. Keep calculations and data transformations separate
 from markup when they have their own responsibility. For a tour site, for example,
 `components/TourCatalog.tsx`, `components/QuoteCalculator.tsx`, `data/tours.ts`

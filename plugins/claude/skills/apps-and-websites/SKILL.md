@@ -31,8 +31,9 @@ theme bootstrap. There is no Worker until you add `src/server.ts`.
 - `title`: the App's name, for the browser tab and the App's profile.
 - `description`: one short sentence for the profile, on what a person can do with the App.
 - `component`: optional, a complete default-export React module for `src/App.tsx`. It may
-  import only `react`, `react-dom` and `./styles.css`, because no other module exists
-  yet. Without it the page is empty.
+  import `react`, `react-dom` and `./styles.css`. Without it the page is empty.
+- `designSystem`: optional. Enables `./design` controls. Keep App CSS in `styles`.
+  To reuse a system, use `manage_app_design_system` when available. Preview before adoption.
 - `styles`: optional CSS, added to the App's own.
 - `icon`: an SVG you draw for every new App without being asked. The tool describes its
   shape; `app-icons` covers changing it later.
