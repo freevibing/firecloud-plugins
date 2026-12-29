@@ -133,7 +133,8 @@ useRuntimeAgentChat({ agent, body: { maxSteps: 40, maxSeconds: 300 } });
 
 The model works with a shortened history once a conversation grows long. For the full one, forward
 `GET /_firecloud/agents/APP_AGENT/{instance}/history` with the same person, binding and access
-checks as chat.
+checks as chat. For a background run, see "Read what a run did" in
+`references/helpers-and-long-runs.md`.
 
 With `cloudflare-platform-runtime-agent-light-client`:
 

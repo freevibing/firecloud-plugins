@@ -92,10 +92,17 @@ export type ManagedAI = Fetcher & {
   decide: Operation<Data & { questions: Data }>;
   getDecision: Operation<string>;
 };
+export type RunHistory = {
+  messages: ({ id: string; role: "user" | "assistant" | "system"; parts: Data[] } & Data)[];
+  compactions: { id: string; fromMessageId: string; toMessageId: string; createdAt: string }[];
+  before: string | null;
+};
 export type Assistant = Fetcher & {
   thinkStep: Operation<Data>;
   startRun: Operation<Data & { runId: string; prompt: string }, { run: Data; created: boolean }>;
   getRun: Operation<string, { run: Data }>;
+  // Missing on an own server with an older runtime.
+  getRunHistory(id: string, caller: Caller, options?: { before?: string }): Promise<RunHistory>;
   stopRun: Operation<string>;
 };
 export type Flow = Fetcher & {

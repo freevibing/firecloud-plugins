@@ -51,7 +51,10 @@ For a custom text face use a licensed local WOFF2 in `public/`. In the CSS impor
 by the client, declare `@font-face` with a URL like `/fonts/reading.woff2`. Name it
 first in the text stack with a close system fallback. Use `font-display: optional`
 so a slow download cannot change text someone has started reading. The builder
-also applies this default to matching local text faces in compiled CSS.
+also applies this default to matching local and direct HTTPS text faces in
+compiled CSS. If the owner wants to keep a hosted stylesheet, use the provider's
+optional display setting where available. Firecloud can't change the provider's
+CSS or a custom loader. Check a delayed response before relying on either.
 
 Keep a distinctive mark small enough to ship with the first view, for example
 as an SVG. Load other scripts, weights and display faces where needed. Check a

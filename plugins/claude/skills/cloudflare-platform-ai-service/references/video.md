@@ -1,9 +1,21 @@
-# Video generation
+# Video generation and review
 
 For a longer film, multiple scenes, continuation or one assembled deliverable,
 load `video-production` before planning paid shots.
 
 Read `references/media.md` for task model discovery, diagnostic handling and authenticated result retrieval. Use the AI skill's binding and auth helper.
+
+## Review a finished private export
+
+On a Firecloud Cloud App host, check availability with a signed-in, same-origin JSON POST to `/_firecloud/ai/video-review`. Send `{action:"models", use:"AI_PROXY", export:{jobId,resultId}}` with the actual AI binding and the person's completed managed MP4. Omit `export` for discovery only. An empty list or unavailable endpoint means no native review.
+
+For a returned model, show `estimatedCredits` separately from the temporary `maxCredits` hold. The estimate assumes a single two-frame-per-second pass. Actual reads can vary. Name the provider, audio capability and temporary upload (deletion attempted after review, one-hour expiry). The estimate needs no upload or hold. Unused credits return after settlement. Unconfirmed usage awaits reconciliation.
+
+Require explicit approval for that scope and hold. A saved permission needs a visible limit, provider, expiry and way to revoke it. Submit `{action:"review", use, model, revision, maxCredits, jobId, resultId, prompt, allowTemporaryUpload:true, idempotencyKey}` to the same endpoint. Use the unchanged offer and a fresh UUID per approval, stable across retries. Reconfirm changed offers.
+
+Only the person's own successful managed MP4 up to `maxBytes` is eligible. Never submit a media URL. Show actual `credits`, returned `releasedCredits` and temporary file cleanup from `deleted` and `expiresAt` (Unix seconds). Never retry a charge automatically.
+
+Keep `feedback` separate from `evidence.frameSeconds`, `evidence.audioStarts` and `evidence.readsWithoutEvidence`. Audio start times do not establish duration. Null feedback means no usable review. Never describe sampled stills as a video review.
 
 ## Choose generation, editing or continuation
 

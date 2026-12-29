@@ -191,3 +191,37 @@ await env.APP_AGENT.stopRun("doc-41", "app");
 - An unknown id answers 404.
 - On an own server runs work the same way (runtime 1.94.0 or later), without
   credits: `credits` is null and `spendingLimit` is ignored.
+
+## Read what a run did
+
+`getRunHistory` returns the run's conversation in pages, in the format of chat history: its task,
+the model's words and reasoning, and every tool call with its input and output. It works while the
+run is working and after it ended, also for messages from before a summary, and never changes the
+run.
+
+```ts
+const page = await env.APP_AGENT.getRunHistory("doc-41", "app");
+// { messages, compactions, before }
+if (page.before) {
+  const earlier = await env.APP_AGENT.getRunHistory("doc-41", "app", {
+    before: page.before,
+  });
+}
+```
+
+- **Check who may see it.** Any call of the App can read any of its runs, so your route decides
+  whether this person may. Tool inputs and outputs are in it as the run saw them.
+- **Put earlier pages before the ones you have** until `before` is null. On 409 start again from
+  the newest page.
+- **While the run works**, read the newest page again every few seconds and replace messages by
+  `id`: the last one grows. It ends with the last finished tool call; what the model is writing now
+  comes with a later read.
+- **What is not in it:** the instructions, Firecloud's reminders to go on, the text of summaries,
+  and a helper's own conversation. A helper shows as a tool call with its task and answer.
+- **`compactions`** say where the model's own copy was shortened: after each `toMessageId`.
+- **How long:** the conversation stays with the run; there is no expiry. Save what the App itself
+  needs in the App's own data.
+- **An own server with an older runtime** (1.135.0 or earlier) has no `getRunHistory`. Check
+  `typeof env.APP_AGENT.getRunHistory === "function"` and show the run's status and result without
+  it. With `fetch`, `GET /v1/runs/{id}/history` answers 404 there although `GET /v1/runs/{id}`
+  finds the run.
