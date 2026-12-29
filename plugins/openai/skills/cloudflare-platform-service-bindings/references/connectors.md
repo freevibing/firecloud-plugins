@@ -95,6 +95,8 @@ const notes = await env.NOTES.call("search_notes", { word }, request);
 - Open `status.connectUrl` with `target="_blank"` or a plain link, so the service's
   sign-in isn't trapped inside a frame. `status.reconnect` means the same link is
   needed again.
+- `status.needsPermission` is true when an AI tool asks and the person hasn't let it use
+  this service. See [Through an AI tool](#through-an-ai-tool).
 - `call` answers that call's `answers` fields and nothing else, such as
   `const { notes } = await env.NOTES.call("search_notes", { word }, request);`.
 - `call` throws a plain sentence when it can't, or when the service says no, such as
@@ -171,6 +173,29 @@ await env.FILES.put(key, body);
   Catch both, show it, and throw away what was stored so far.
 - Choose `maxBytes` from what the App does with the file, not the largest allowed.
 - With nobody there it is `fileFor(person, "export_notes", { id }, { maxBytes })`.
+
+## Through an AI tool
+
+When people sign in to the App's MCP server from an AI tool, such as Claude or ChatGPT,
+the App's tools reach the same accounts. Pass on the request the tool's route received:
+
+```ts
+const { notes } = await env.NOTES.call("search_notes", { word }, request);
+```
+
+- The sign-in page lists each service the App uses for the person, and they choose which
+  the AI tool may use. The App asks for nothing itself.
+- A service they didn't allow is refused: `call` throws a sentence saying to connect the
+  AI tool again, and `status.needsPermission` is true. Say that instead of "not connected".
+- Connecting a service still happens in a browser. When `status.connected` is false and
+  `needsPermission` is not set, give the person a whole address to open, since
+  `connectUrl` is only a path: `new URL(status.connectUrl, request.url).href`.
+- An App that adds a service has to be published, and people connect their AI tool again
+  before it can use that service.
+- This is only for a person who signed in. Another App calling the App's tools, or a call
+  with a workspace key, reaches nobody's account.
+- A call that spends the person's money there does so without the App's own screens in
+  between. Say what it costs in the tool's description or answer.
 
 ## Work with nobody there
 

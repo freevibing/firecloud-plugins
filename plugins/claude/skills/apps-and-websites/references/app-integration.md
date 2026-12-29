@@ -38,6 +38,8 @@ when published. So write no `/api/mcp` API and no JSON-RPC handler of your own.
   - `{ "mode": "public_oauth", "allowExternalOAuth": true }` opens the App to outside MCP
     clients. Use it only when the owner asks for that. Firecloud supplies discovery, OAuth,
     PKCE, tokens and exact resource validation, so write no OAuth route or token store.
+    A person who signs in also chooses which of their own connected services the client may
+    use through the App: pass the route's request to the service's binding.
 - `tools` lists the operations. Each `handler` is a normal Worker `POST` route that
   receives `{ tool, arguments, caller, target }`. Add `requiredScopes` to a tool when an
   outside client should need more than general access to call it.
