@@ -45,8 +45,18 @@ stays decided: use these steps for the rest.
 Fonts that every phone and computer has need no download: `system-ui` (plain),
 `ui-serif, Georgia` (serif), `"Avenir Next Condensed", "Roboto Condensed", "Arial Narrow"`
 (narrow, for signs), `ui-monospace` (typewriter). They differ between systems, so end
-each list with `serif`, `sans-serif` or `monospace`. For another font, put its file in
-`public/`.
+each list with `serif`, `sans-serif` or `monospace`.
+
+For a custom text face use a licensed local WOFF2 in `public/`. In the CSS imported
+by the client, declare `@font-face` with a URL like `/fonts/reading.woff2`. Name it
+first in the text stack with a close system fallback. Use `font-display: optional`
+so a slow download cannot change text someone has started reading. The builder
+also applies this default to matching local text faces in compiled CSS.
+
+Keep a distinctive mark small enough to ship with the first view, for example
+as an SVG. Load other scripts, weights and display faces where needed. Check a
+cold visit on a phone, including a slow or failed download. Keep text readable
+and buttons in place. Never hide the page while waiting for fonts.
 
 ## Every state is a screen
 

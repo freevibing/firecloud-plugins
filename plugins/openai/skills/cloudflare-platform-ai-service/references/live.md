@@ -12,10 +12,17 @@ use in the `bindings` array of `firecloud.json` and build the preview.
 }
 ```
 
-The owner chooses who pays as with other AI uses. A call holds credits for
-its selected duration (15 to 600 seconds, default 120), at the higher rate
-when video is enabled. Unused credits return on settlement. A muted mic
-still costs credits. End a paid call with Stop and start a fresh one to resume.
+The owner chooses who pays as with other AI uses. With a fixed duration
+(`seconds`, 15 to 600, default 120), Live holds the full amount up front.
+For an open-ended conversation, use `rolling: true` and omit `seconds`.
+Live holds two minutes of credits and reserves the next two with about a
+minute left on the same call. Explain the rate and
+automatic renewal before Start. Show elapsed time and keep Stop visible.
+If the next hold fails, the `ending` event gives the remaining
+`seconds` and Live stops at the funded deadline. Never reconnect automatically.
+
+Enabling video reserves at the higher rate. Unused credits return on settlement.
+A muted mic still costs credits. End a paid call with Stop and start a fresh one to resume.
 The App's own agent or other paid tools use their usual bindings and limits.
 
 ## Connect from the App page
@@ -68,6 +75,13 @@ running and 503 for unavailability. A missing binding returns 403.
 
 - Show Stop from `connecting`. The `microphone` event carries `active` as soon
   as capture starts and when it ends.
+- For a microphone picker check the module's `supportsMicrophoneSelection`.
+  List local `audioinput` devices with `navigator.mediaDevices.enumerateDevices()`.
+  Labels can be blank until permission is granted. Pass an optional `microphoneId`
+  and `startMuted` to `createLive`. After `started`, call
+  `await call.setMicrophone(deviceId)` from a click. An empty ID selects the
+  browser default. Show the new selection only after success. Switching keeps
+  mute, preview sharing and the current call. Keep IDs and labels local.
 - Use `note(text)` for quiet App context and `speak(text)` to ask the voice to
   speak now, such as when a timer finishes. Wait for `started`.
 - `words` events carry `who` (`person` or `voice`), `delta`, `startMs` and

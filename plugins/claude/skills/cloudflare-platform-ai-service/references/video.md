@@ -5,6 +5,74 @@ load `video-production` before planning paid shots.
 
 Read `references/media.md` for task model discovery, diagnostic handling and authenticated result retrieval. Use the AI skill's binding and auth helper.
 
+## Choose generation, editing or continuation
+
+On Firecloud Cloud, choose a route and keep that account for the whole job. For managed OpenRouter query `GET /v1/models?task=text-to-video` through `AI_PROXY`. For a person's connected Higgsfield binding use `await env.HIGGSFIELD.call("video.models", {}, request)`. Use the actual binding name. Refresh before planning and replace the list only on success.
+
+Use `models[].video.route`, `supportedTasks` and `taskRules[videoTask]` on both paths. Model IDs are `id` on managed AI and `modelId` on the connector. Only offer supported tasks. The catalog reports required inputs, frame positions, reference types, limits, supported sizes and durations, sound and qualification gaps. Never switch routes or accounts silently.
+
+- `generate` creates a clip. A first or last frame anchors a picture. An ordered reference can guide the result. Neither continues motion.
+- `edit` changes the supplied clip. Omit duration when the task uses the source length.
+- `extend` needs a completed video as `sourceVideo` and a duration in added seconds. Follow `additionalReferences` for this task. The source consumes a video slot. Check `inputVideo` for frame rate, rotation and sizes before submitting. A provider may still reject encoded media.
+- Only expose a sound switch for `sound: "toggle"`. Native sound, voices and visual identity may change between segments. Decide cuts, music and mixing in the App.
+- Use the completed job's output mode. Append a `segment` once, replace the source with a `full` result, and stop automatic assembly for `inspect` until the App verifies what the result includes.
+
+### Run a managed OpenRouter task
+
+Use the model slug to preserve the selected provider. Quote through `POST /v1/quotes` with `{ steps: [{ kind: "video", request: input }] }` and check for a refusal. Submit the same input to `POST /v1/text-to-video` with `maxCredits` set to the approved step ceiling in Firecloud credits. Forward the same actor on each request.
+
+```ts
+const input = {
+  model: model.slug,
+  videoTask: "extend",
+  sourceVideo: { url: previous.job.result.url },
+  prompt,
+  duration: 5,
+  idempotencyKey: attemptKey,
+};
+```
+
+Use an owned MP4 at `/v1/results/<id>`. Firecloud measures its length, checks access and gives OpenRouter a temporary link. Never pass provider job IDs. Poll the returned job as below. Read `job.outputMode` after success. Recover a lost handle or cancel an unsent attempt by posting `{ videoAction: "recover" | "cancel", idempotencyKey }` to the same endpoint.
+
+### Run through a connected Higgsfield account
+
+Use the person's connector. Only use `callFor` if the person granted continuing access. Use confirmed Higgsfield media IDs or completed job IDs from this account. Pass `referenceImageId` or `lastFrameImageId` for frames. Use ordered `references` with `type`, `mediaId` and actual `durationSeconds` for video or audio. Never forward private Firecloud URLs.
+
+```ts
+const input = {
+  model: model.modelId,
+  videoTask: "extend",
+  prompt,
+  duration: 5,
+  sourceVideo: {
+    mediaId: previous.job.job_id,
+    durationSeconds: measuredSeconds,
+  },
+};
+const call = (name, body) => env.HIGGSFIELD.call(name, body, request);
+const { quote, error } = await call("video.quote", input);
+if (error || !quote) throw new Error("Video quote unavailable");
+// After approval in this account's Higgsfield credits
+const receipt = await call("video.submit", {
+  ...input,
+  quoteId: quote.quoteId,
+  maxCredits: approvedStepCeiling,
+  idempotencyKey: attemptKey,
+});
+```
+
+Check for `error` on each response. A changed account, schema or price needs a fresh quote. Recover and poll with `video.job` and `{ idempotencyKey }`. Read `job.status`, `job.job_id`, `job.result_url` and the receipt's `output`. Treat signed outputs as private. Use `video.cancel` with the same key to prevent dispatch.
+
+### Run dependent and independent clips within one approval
+
+Store a durable plan with explicit predecessor IDs, account, route, step ceilings and one stable 8–128 character key per attempt. Use letters, digits, dots, hyphens, underscores or colons. Approve the sum of ceilings separately for each payer and currency. Never add provider credits to Firecloud credits.
+
+Run independent roots concurrently. Release a dependent step only after its predecessor succeeds. Requote with the real source and check the remaining budget atomically before dispatch. Stop descendants on failure, cancellation, ambiguous output or a quote above the approved ceiling. Reuse the same key after disconnects. Reconcile unknown or submitting attempts before any new purchase.
+
+Cancellation can win only before submission. A submitted job may still finish and cost credits. Stop scheduling descendants and keep tracking that job. A fresh key represents a new purchase.
+
+## Generate and poll managed video
+
 Text-to-video pattern:
 
 ```ts
