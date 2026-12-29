@@ -93,6 +93,7 @@ const { run, created } = await env.APP_AGENT.startRun(
     ],
     maxConcurrentHelpers: 4,
     appTools: ["write_page", "propose_change", "mark_read", "finish"],
+    finishTool: "finish",
     workspace: { key: "space/12", write: true },
     everyTurn: ["/runs/doc-41/outline.md"],
     spendingLimit: 5000,
@@ -116,6 +117,14 @@ const { run, created } = await env.APP_AGENT.startRun(
   reads the refusal and its reason, and carries on from there: this is how the
   App keeps its rules during a run. Tools that ask the person first, or that
   the browser answers, are left out: nobody is there to answer.
+- **`finishTool`** names the one of those tools that completes the run. Name it
+  whenever a tool of yours ends the work: a model sometimes stops to report
+  before the work is done. The run is complete when your App accepts a call to
+  it; have the tool refuse, with the reason, while something is left. A model
+  that stops earlier is sent back to work, up to three times in a row; then
+  the run ends as `failed` with the code `not_completed`. Without `finishTool`
+  a run is finished as soon as the model answers without calling a tool. On an
+  own server this needs a runtime later than 1.133.0; an earlier one ignores it.
 - **`workspace`** as for a step: `"space/12"` or `{ key: "space/12" }` lets the
   run change files, `{ key, write: false }` only lets it read them. What the run
   writes waits as a proposal, as a step's does, and the run holds the proposal
@@ -170,8 +179,14 @@ await env.APP_AGENT.stopRun("doc-41", "app");
 }
 ```
 
-- `limit`: the spending limit was reached, or the run used its last step and
-  said something is left; `result.text` holds what the run said last.
+- `limit`: the spending limit was reached, or the run used its last step with
+  something left; `result.text` holds what the run said last.
+- `failed` with `error.code: "not_completed"`: the model stopped before the App
+  accepted a call to the run's `finishTool`. What the run did so far stands,
+  and `result.text` says why it stopped. Show that, and go on from the saved
+  work with a new run rather than from the start.
+- `steps` and `toolCalls` count the whole run, also after its conversation was
+  summarized.
 - Stopping stops the run's helpers too, and nothing more is charged.
 - An unknown id answers 404.
 - On an own server runs work the same way (runtime 1.94.0 or later), without

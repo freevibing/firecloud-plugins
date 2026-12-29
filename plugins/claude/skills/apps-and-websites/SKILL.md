@@ -32,6 +32,8 @@ theme bootstrap. There is no Worker until you add `src/server.ts`.
 - `description`: one short sentence for the profile, on what a person can do with the App.
 - `component`: optional, a complete default-export React module for `src/App.tsx`. It may
   import `react`, `react-dom` and `./styles.css`. Without it the page is empty.
+- `uiComponents`: borrow any shadcn/ui parts that help. Import each from
+  `./ui/<name>`. Scope Tailwind with `<div data-app-ui="">` and use literal classes.
 - `designSystem`: optional. Enables `./design` controls. Keep App CSS in `styles`.
   To reuse a system, use `manage_app_design_system` when available. Preview before adoption.
 - `styles`: optional CSS, added to the App's own.
