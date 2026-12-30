@@ -47,7 +47,8 @@ with type errors, so the visible preview alone is not a successful check.
   the regression coverage in files before finishing. No prior
   preview is required; passing tests do not update the user's preview.
 
-Load `testing-playwright` for runner syntax, fixtures and assertion design.
+Load `testing-playwright` before writing checks. Exercise the action and verify
+its outcome, even when a redesign changes where the action lives.
 For active failure diagnosis, use `references/debug-and-browse.md`.
 
 ## Verification sequence and evidence
@@ -63,12 +64,11 @@ For active failure diagnosis, use `references/debug-and-browse.md`.
    returning `typecheck`, `smokeTest`, `assetReport`/`assetSummary`. The checker
    also enforces browser policies such as no `ws://` or native blocking dialogs.
    Inspect diagnostics and report severity, repair failures and preview again.
-4. After a visible change, read `phoneLightScreenshotPath` as an image. Read
-   `phoneDarkScreenshotPath` and the computer ones too for a new App, for a
-   request about looks, or when the smoke test reports findings. A screenshot
-   path is not visual review. Fix a
-   phone layout that scrolls sideways, crowds or clips. If image reading is
-   unavailable, say so and continue other checks.
+4. After a visible change, inspect the screenshots for the affected sizes and
+   themes. For a new App, layout or design changes, or smoke findings, check
+   `phoneLightScreenshotPath`, `phoneDarkScreenshotPath` and the computer
+   screenshots. Fix clipping, accidental overflow or obscured actions. If image
+   reading is unavailable, say so and continue other checks.
 5. Check trivial presentation controls on this preview if isolated tests did not already
    prove them. A preview that loads is not yet a working App: call its own API
    routes too. A 500 answer leaves out the cause on purpose; the runtime logs have

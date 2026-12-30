@@ -129,9 +129,10 @@ Follow `apps-and-websites` resource `references/build-and-verify.md` and
 - Typecheck code changes, build the requested preview and inspect its smoke
   result. `out_of_credits` means the server did not run: report the need to add
   credits and preview again; do not change code to fix that outcome.
-- Add/update behavioral Playwright tests for externally visible behavior, even
-  for a simple App. Test the user/API result and relevant failure/recovery
-  states, not source structure. A page-load smoke test alone is insufficient.
+- Save Playwright tests for meaningful interactions and API behavior. Exercise
+  the action, check its result and cover relevant failure and recovery states.
+  Let presentation change unless required. Check trivial controls in the
+  preview. Static pages need smoke and visual checks only.
 - Collect failures with platform/browser tools or isolated debug sessions;
   use `apps-and-websites` resource `references/debug-and-browse.md`. Do not ask
   the user to paste diagnostics or screenshots those tools can collect. Remove

@@ -6,12 +6,9 @@ description: "Polished, fast 3D apps and games with three.js and React Three Fib
 # 3D Apps and Games
 
 Use this skill for anything drawn with WebGL: games, model viewers,
-configurators, editors, generative scenes. It is the distilled recipe behind
-the Firecloud Arcade templates (arcade-starter, neon-drift, arena-blaster,
-void-squadron, tumble-physics, rally-point) and tools (voxel-forge,
-character-foundry). Follow the sections in order. Every code block is meant to
-be copied as is and then extended; the rules after each block are the ones
-that were learned by getting them wrong.
+configurators, editors, generative scenes. The examples come from the
+Firecloud Arcade games and tools. Adapt the relevant parts to the brief.
+Game screens and Arcade integration apply only to projects that need them.
 
 Also load `cloudflare-platform-data-storage` for scores or saves (D1),
 `cloudflare-platform-realtime` for rooms, `assets-and-media` for model,
@@ -106,10 +103,10 @@ tests/api.spec.ts  tests/shell.spec.ts  tests/gameplay.spec.ts
 tests/bridge.spec.ts  tests/music.spec.ts  tests/music-exclusive.spec.ts
 ```
 
-Keep the scene mounted through every phase: the menu floats over the live
-world. That one decision does more for "this looks finished" than any effect.
+Keeping a scene mounted across phases can preserve its state. Pause rendering
+when hidden to avoid unnecessary GPU work.
 
-## 3. Scene kit (copy as is)
+## 3. Scene kit examples
 
 ### GameCanvas
 
@@ -460,19 +457,19 @@ export interface InputState {
   plus a queue of presses that happened between frames; `endFrame` clears
   `pressed`/`released`. `pointer.ndcX/Y` are ready for `raycaster.setFromCamera`.
 
-## 6. Shell screens
+## 6. Example Arcade game screens
 
-Phases map to screens; the world stays behind all of them.
+These are the phases, controls and test hooks used by the example shell.
+Choose screens and controls for the actual game.
 
-- Loading: title, genre eyebrow, a progress bar, "Warming up the GPU…". If no
+- Loading: show progress. If no
   first frame arrives within 12 s, go to the menu anyway (the shell sets a
   timer). The stage element carries `data-testid="scene-booting" | "scene-ready" | "scene-unsupported"`.
-- Menu: big title, tagline, a `Play` button (`<button>Play</button>`, the
+- Menu: a `Play` button (`<button>Play</button>`, the
   first focusable element), `Settings`, `Leaderboard`, a controls legend with
   `<kbd>` keys, the theme toggle, best score. Enter also starts.
 - HUD: score with `data-testid="hud-score"`, lives/level/timer as the game
-  needs, a `Pause` button, toasts. Small, semi-transparent, never covering the
-  centre.
+  needs, a `Pause` button, toasts. Keep gameplay visible.
 - Pause: `Escape` or `P` toggles; the overlay says "Paused" and offers
   `Resume`, `Settings`, `Quit to menu`. Also pause on `visibilitychange` to
   hidden.
@@ -487,48 +484,24 @@ Phases map to screens; the world stays behind all of them.
   event that `useTheme()` listens to so the scene can swap palettes.
   `client.tsx` exposes `window.__firecloudSetTheme = (t) => applyTheme(t, true)`
   and applies `initialTheme()` (saved value, else `prefers-color-scheme`).
-- CSS: one `styles.css` with custom properties per theme, `.stage { position: fixed; inset: 0 }`,
-  overlays with `backdrop-filter`, a 44 px minimum touch target, `env(safe-area-inset-*)`
-  padding, and a `stagger` fade-in for menu items. No UI library is needed.
+- CSS: keep controls easy to reach and respect `env(safe-area-inset-*)`.
 
-## 7. Visual rules that make a low-poly scene look finished
+## 7. Check the rendered scene
 
-1. Two palettes, one per theme, each with: background, fog (the same colour as
-   the background or the sky horizon), one accent from `game.config.ts`, and
-   two or three material tones. Dark is a deep tinted navy or charcoal, never
-   pure black; light is bright but not white. Rebuild materials from
-   `useTheme()` and test both.
-2. Colours: `new Color().setHSL(h, s, l, SRGBColorSpace)` and
-   `setRGB(r, g, b, SRGBColorSpace)`. Without the colour-space argument those
-   values are linear and the result looks washed out. Hex strings are sRGB
-   already.
-3. Lighting recipe: `<Env intensity={0.6} />`, one directional key light with
-   shadows (`shadow-mapSize={[2048, 2048]}`, a tight orthographic frustum
-   around the play area, `shadow-bias={-0.0005}`), a hemisphere fill with sky
-   and ground colours from the palette. Anything that should glow gets an
-   `emissive` colour with `emissiveIntensity` 1–3 and lets bloom do the rest.
-4. Bloom per theme. Dark: strength 0.6–0.9, threshold 0.8–0.9. Light: strength
-   0.1–0.3 with threshold ≥ 0.95, or off. A bright sky or floor blooms the whole
-   frame into haze; that was the first thing wrong in every light-theme
-   screenshot. Vignette 0.5–0.7 dark, 0.2–0.4 light.
-5. Geometry: `flatShading: true` low-poly with `MeshStandardMaterial`
-   (roughness 0.6–0.9, metalness 0–0.2); `mergeGeometries` for static clutter;
-   `InstancedMesh` for anything repeated (tiles, trees, enemies, bullets,
-   particles). Aim for a few hundred draw calls at most.
-6. Sky: a large inverted sphere with a vertical gradient shader; stars and a
-   moon in dark, a sun disc in light; `scene.fog = new Fog(horizonColour, near, far)`
-   so distant geometry dissolves into the sky instead of popping.
-7. Motion: ease everything with `damp`, never jump. Camera follows with damping
-   and look-ahead. Add juice: squash on landing, hit flash (swap emissive for a
-   few frames), camera shake ≤ 0.15 units that decays, particle bursts from a
-   pooled `InstancedMesh`, an FOV kick on boost.
-8. Readability: the player is the highest-contrast object; enemies and pickups
-   have distinct silhouettes and colours; the ground has a subtle grid or noise
-   so speed is visible; obstacles cast shadows.
-9. Look at it. After each preview, open both themes' screenshots and fix what
-   is wrong before adding features: washed-out light theme, invisible player,
-   hazy vignette, sky seam, popping fog, and a menu card hiding the best part of
-   the scene were each caught only by looking.
+- Match the requested art direction. Check that people can distinguish
+  interactive objects and read important information in both themes.
+- For sRGB inputs use `new Color().setHSL(h, s, l, SRGBColorSpace)` or
+  `setRGB(r, g, b, SRGBColorSpace)`. Without the colour-space argument those
+  values are linear. Hex strings are sRGB already.
+- Check lighting and shadows on the actual scene. For directional shadows,
+  fit the orthographic frustum to the play area. If using bloom, check that
+  bright surfaces retain detail in daylight. Reduce exposure or disable
+  bloom if it obscures the scene.
+- For static geometry consider `mergeGeometries`. For repeated objects use
+  `InstancedMesh` to reduce draw calls. Check the camera's range for popping
+  geometry and seams between the sky and fog.
+- Keep controls responsive during movement and respect reduced motion.
+  Inspect both themes at relevant widths when image review is available.
 
 ## 8. Performance
 
@@ -616,11 +589,8 @@ export const GAME: GameCard = {
   `{ "type": "app_events", "name": "APP_EVENTS" }`, `appEvents` for the score
   event, and `mcpServer` tools `get_game_card` and `list_scores` backed by the
   `/_firecloud/mcp-tools/*` routes so agents can read the game without HTML.
-- `public/thumbnail.svg` (640×360) is a designed cover, not a screenshot: a
-  gradient background from the dark palette, a soft radial accent glow,
-  simple clip-art of the play (the hero, the arena, the projectile's arc) and
-  the title in a bold sans-serif. Make sure the art agrees with the game (a
-  cannon pointing the wrong way on the cover was reported as a bug).
+- `public/thumbnail.svg` (640×360) represents the game on its Arcade card.
+  Match the game's actual content and check legibility at card size.
 - Registration with the Firecloud Arcade hub (https://games.firecloud.app):
   `POST /api/register` with `{ "url": "https://<app>.firecloud.app" }`, or with
   the card inline as `{ "url", "card" }` when the hub cannot fetch it.
@@ -889,9 +859,12 @@ async function openMenu(page: Page) {
 
 ## 14. Ship checklist
 
+Check the features the project actually provides. Arcade card, score and
+bridge checks apply to Arcade integrations.
+
 - [ ] Only the §1 dependencies; the first build succeeded without a timeout.
-- [ ] Menu over the live scene, HUD, pause, game over, settings, touch
-      controls, theme toggle; `window.__firecloudSetTheme` works.
+- [ ] People can operate the available screens and controls in both themes.
+      `window.__firecloudSetTheme` works.
 - [ ] Gameplay inspected in both themes at Low, Medium and High quality,
       including a narrow viewport: the player, hazards, play area and sponsor
       art stay readable. Bright skies or floors must not bloom into a veil;

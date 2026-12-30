@@ -10,34 +10,28 @@ assertion recipes for regression checks after the fix.
 
 ## Behavioral tests only
 
-Write tests against user-visible behavior and externally observable API behavior.
-Do not write structural tests that merely prove implementation details exist.
-When the App promises interactions, do not stop at a render smoke test such as "heading is visible" or "CTA text appears". A render assertion is only the start of a behavioral test; the test must also use the app and verify the promised outcome.
-
-Good behavioral assertions:
+Test what a person can do or what an API returns. For example, if people can
+reach their saved items and remove one, start with a single saved item, open
+the collection, remove it and check that the change persists.
 
 ```ts
 await page.goto("/");
-await page.getByRole("button", { name: "Create" }).click();
-await expect(page.getByRole("heading", { name: "Created" })).toBeVisible();
+await page.getByRole("link", { name: "Saved" }).click();
+const item = page.getByText("River walk", { exact: true });
+await expect(item).toBeVisible();
+await page.getByRole("button", { name: "Remove River walk" }).click();
+await expect(item).not.toBeVisible();
+await page.reload();
+await expect(page.getByText("No saved items")).toBeVisible();
 ```
 
-Weak smoke-only assertion when the app promises interactivity:
+This works with the link in a sidebar or a toolbar. A count of navigation
+links or a check for `position: fixed` would reject legitimate redesigns and
+could still pass with a broken link. If controls must remain reachable while
+scrolling, scroll and use them. Check the behavior at the widths in question.
 
-```ts
-await page.goto("/");
-await expect(page.getByRole("heading", { name: /Pixel Board/i })).toBeVisible();
-await expect(page.getByText(/Join the pixel party/i)).toBeVisible();
-// This does not prove joining, painting, presence, realtime, saving, or sharing works.
-```
-
-Bad structural assertions:
-
-```ts
-// Does not prove the app works.
-expect(source).toContain("useState");
-expect(source).toContain('className="btn"');
-```
+When a redesign breaks an old test, retain the promised outcome. Update how
+the test reaches it. Fix a lost capability in the App.
 
 Prefer selectors in this order:
 
@@ -76,7 +70,8 @@ the app legitimately supports both immediate-use and explicit-join variants.
 
 ## What to test
 
-Before writing tests, write down the app's promised user stories / acceptance criteria in comments, a short README section, or your plan. Then create tests that map to those stories. Prefer multiple focused tests, or multiple clearly separated scenarios in one test, when the app has several interactions.
+Choose the critical tasks and failure cases the App promises. Keep independent
+scenarios separate so a failure identifies which task broke.
 
 Choose the smallest set of flows that proves the app works:
 

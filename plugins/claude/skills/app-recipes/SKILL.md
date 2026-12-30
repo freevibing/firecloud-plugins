@@ -1,14 +1,12 @@
 ---
 name: "app-recipes"
-description: "Complete small Apps to start from, built and tested: a website for a place, a timer or other tool for one device, a shared list that many people change, and a live vote. Use when a request is open, or close to one of them."
+description: "Working examples of local time, device storage, shared database updates and live votes. Use when a similar behavior would help the App."
 ---
 
-# Start from an App that works
+# Borrow a working example
 
-Use this when a request is close to one of these Apps, or so open that you need an idea
-of what fits. Each one was built, tested and tried on a phone. A test keeps them building.
-
-## Choose one
+These small Apps were built and tested. Use the parts that fit the task.
+Their appearance and sample content are specific to each example.
 
 | Recipe                        | Shows how to                                                                     | Uses                    | Good for                                                     |
 | ----------------------------- | -------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------ |
@@ -20,22 +18,10 @@ of what fits. Each one was built, tested and tried on a phone. A test keeps them
 None of them signs people in, costs credits or uses AI. `cloudflare-platform-native` names
 the skill for each of those.
 
-## Steps
+## Adapt an example
 
-1. Read the one recipe that is closest in **how it works**, not in its subject. Read no
-   others.
-2. Call `initialize_app` with your App's `title` and `description`, the `icon` you drew,
-   and the recipe's `src/styles.css` as `styles`. Leave out `component`.
-3. Write the recipe's other files, changed for your App. `src/theme.css` replaces the one
-   that is there. Your `firecloud.json` already holds what you gave `initialize_app`: add
-   only what the recipe needs besides.
-4. Replace the look: name, words, lettering, colours and the one drawn idea belong to the
-   recipe's subject. `app-design` says how to find your own.
-5. Write all visible words in the language of the person you build for.
-6. Change the tests with the App, then follow "Check that it works" in `apps-and-websites`.
-
-## Finished when
-
-- Nothing in the App still speaks of the recipe's subject, in words or in looks.
-- What you did not need is gone.
-- The recipe's tests, changed for your App, pass.
+1. Find the behavior you need. Check the recipe's limits, data and services.
+2. Follow `apps-and-websites` for setup. Adapt the relevant code, preserving
+   existing files, manifest settings and theme choices outside the change.
+3. Use the App's own content and language. Adapt the tests to what people
+   should be able to do. Run them and fix any failures.

@@ -1,6 +1,6 @@
 ---
 name: "app-icons"
-description: "Draw an App's small icon as simple SVG, offer a proper logo after real work, and swap in an AI-generated logo. The platform makes the favicon, Apple touch icon and install icons."
+description: "Create or replace an App's small icon with an SVG, a supplied logo or a requested AI-generated image. The platform makes the favicon, Apple touch icon and install icons."
 ---
 
 # App icons
@@ -18,8 +18,8 @@ icon, and never load a tool pack for it.
 App's sign-in page uses it. It is the icon's background colour.
 
 `initialize_app` takes `icon` for a new App. Always draw one, without being asked.
-It saves the file and names it in `firecloud.json`, with the colour of the
-drawing's background square as `"color"`.
+It saves the file and names it in `firecloud.json`, taking `"color"`
+from the first `<rect>` if its fill is a hex colour.
 
 To replace it later, or when the App has none, save the drawing as
 `/app/public/icon.svg` with `write_app_file`, and name it in `/app/firecloud.json`,
@@ -33,23 +33,11 @@ Call `preview_app` afterwards to show it.
 
 ## Draw a good small icon
 
-An icon is read at 16 pixels, so it carries one idea.
+Follow the person's brief and existing brand. Check contrast and legibility
+at 16 pixels. Use a square `viewBox`, for example `0 0 64 64`. Draw letters as
+paths because text does not render. Omit `<image>`, `<foreignObject>` and scripts.
 
-- `viewBox="0 0 64 64"`, no width or height.
-- Start with a full-bleed rounded square, `rx` about 14, in one solid colour.
-- Put one bold symbol in the middle, within roughly the central 60%. Pick the
-  object the App is about: a brush for a paint App, a leaf for a garden
-  planner, a ball for a game.
-- Two or three colours with strong contrast. A light symbol on a deep colour,
-  or a dark symbol on a pale one.
-- Filled shapes, or strokes at least 5 units wide with round caps. No hairlines,
-  gradients with many stops, shadows or fine detail.
-- No text. Text does not render in icons; draw a letter as a path if a letter
-  really is the idea.
-- No `<image>`, `<foreignObject>` or scripts.
-
-Before saving, picture it at 16 pixels: the background colour and one shape
-should still read.
+Example SVG:
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -59,22 +47,16 @@ should still read.
 </svg>
 ```
 
-## Offer a proper logo
+## Generate a logo on request
 
-After real work on an App, when it does what the person wanted, offer once in
-plain words, such as "Want a logo for {the App's name}?". Do not offer while the App is still
-being built, and do not ask again after a no.
-
-On yes, generate it with AI image generation:
+Once the App works, you may offer a logo if useful. Respect a refusal. Only
+generate one when the person agrees. Follow their brief and existing identity.
 
 1. `list_ai_models` with `taskType: "text-to-image"` and `runnableOnly: true`;
    pick a capable model.
 2. `generate_ai_image` with `model` set to that model's id, equal `width` and
    `height` (1024 when the model allows it), `appHandle` set to the App, and
-   a prompt such as: "Flat app icon for a painting app: a single bold
-   paintbrush, centred, simple shapes, solid deep blue background filling the
-   square, no text, no border." Name the subject and colours the App already
-   uses.
+   a prompt describing the requested mark and its use at small sizes.
 
 3. `attach_app_managed_ai_asset` with `resultId` set to the result's `id`,
    `desiredPath` such as `public/logo.png`, ending as the result's own type
@@ -83,5 +65,4 @@ On yes, generate it with AI image generation:
    `"color"` the logo's background colour. The platform makes every size.
 5. `preview_app`, then tell the person the new logo is in place.
 
-If they do not like it, generate again with their changes. The drawn icon stays
-until a logo replaces it.
+Keep the current icon until the new one is ready.

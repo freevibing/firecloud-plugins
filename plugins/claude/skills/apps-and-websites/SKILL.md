@@ -11,9 +11,8 @@ is all you need; the table at the end says what to read for anything more.
 ## Build a new App
 
 1. Decide what the person must be able to do. Build only that: a static page needs
-   no API, database, AI, sign-in, MCP or events. For an open request, or a shared list,
-   a live room, a tool or a place's website, `app-recipes` has a working App to start from.
-2. Choose the look with `app-design`, unless the person already decided it.
+   no API, database, AI, sign-in, MCP or events.
+2. Follow the brief, including any brand, references and design choices.
 3. Call `initialize_app`, without listing or reading `/app`. Give it the App's `title`,
    a one-sentence `description`, an `icon` you draw and a `component` that draws the
    main screen: the App's name, its layout and placeholder content.
@@ -21,7 +20,8 @@ is all you need; the table at the end says what to read for anything more.
    Firecloud tells them it is still being built, so never write that into the App.
 5. Build the rest: the real content, then data, server routes and sign-in where the
    request needs them. Load a capability's skill before you add it.
-6. Check the result as "Check that it works" says, and fix what you find.
+6. Exercise the requested actions and verify the results. Tests should allow
+   a different layout unless the person required one.
 
 ### What `initialize_app` takes and makes
 
@@ -52,23 +52,25 @@ Search first, read only the parts you will change, and keep everything else as i
 is. Prefer focused replacements to rewriting a file. `references/editing.md` has the
 recipes.
 
-## Design for a phone first
+## Design for the people using the App
 
-The person sees the preview at a phone's size (390 × 844) before anything else, and
-many people open Apps on a phone. Design every screen for it, then let it grow for
-tablet and computer. This holds for dashboards, tables, editors and games too.
+Preserve existing design and workflows outside the requested change. Apply
+references to the aspects the person named. Custom UI, individual components
+and design systems are all options. Respect a refusal. Use real content and
+never invent endorsements or results.
 
-- One column, with navigation within thumb reach.
-- Controls a thumb can hit: 44px or more.
-- Tables become cards, or scroll inside their own box. The page never scrolls sideways.
-- Safe areas respected, and text readable in both light and dark.
+- Adapt navigation and layout to the task and available space. Keep actions
+  reachable on phones, tablets, desktops and in narrow panels. Check touch,
+  keyboard focus, safe areas and long content. Preserve drafts when resizing.
+- Check text contrast in light and dark (4.5:1 for normal text). Provide cues
+  beyond colour, label controls, keep focus visible and respect reduced motion.
+- Check relevant empty, loading, success and error states. Keep input on failure
+  and give people a way to recover.
 
-## Take the look from the App's Style
+## Keep the App's Style editable
 
-`src/theme.css` holds the App's Style: a few variables with light and dark values.
-The person changes the look of the whole App by picking another Style, which
-rewrites those values. So take every colour, font, corner, shadow and gap from them,
-in every file and in inline styles too:
+Where the App uses `src/theme.css`, picking a Style rewrites its light and dark
+values. Use the variables for properties that should follow the Style:
 
 | Variable                                                   | For                                                     |
 | ---------------------------------------------------------- | ------------------------------------------------------- |
@@ -80,9 +82,7 @@ in every file and in inline styles too:
 | `--app-space`                                              | the usual gap; others with `calc(var(--app-space) * 2)` |
 | `--app-font`, `--app-heading-font`, `--app-heading-weight` | lettering                                               |
 
-- **A new App**: change the first values to fit its subject, as `app-design` says.
 - **Another shade**: `color-mix(in srgb, var(--app-accent) 15%, var(--app-card))`.
-- **A fixed colour**: only where its meaning is fixed, such as an error or a chart.
 - **Another look**: change the values in `src/theme.css`, for light and for dark. Keep
   their names and the `Style:` line.
 - **An older App without `src/theme.css`**, when asked to give it a Style: create the
@@ -90,7 +90,8 @@ in every file and in inline styles too:
   use them in place of the fixed values throughout.
 
 `src/client.tsx` owns `window.__firecloudSetTheme`, which switches light and dark.
-There is no theme module or hook to import.
+There is no theme module or hook to import. For custom fonts, read "Keep text
+stable while fonts load" in `references/app-structure.md`.
 
 ## Put each thing in its place
 
@@ -135,18 +136,20 @@ The call that creates the App saves the title and description you give it in
 
 ## Check that it works
 
-1. For anything beyond showing content, such as filtering, calculations, forms, saved
-   data, APIs, AI, sign-in or live updates, load `testing-playwright`. Save focused
-   tests under `/app/tests` and run them with `run_app_tests`. Include a reload or a
-   second browser where the App promises it. A static page needs no such tests.
+1. For interactions or server behavior, load `testing-playwright`. Test what people
+   can do and the result they get. Leave layout and DOM structure free to change
+   unless explicitly required. Save tests for meaningful behavior in
+   `/app/tests` and run them with `run_app_tests`. Check trivial controls in the
+   preview. Static pages need only smoke and visual checks.
 2. Finish editing tests, then call `preview_app`. It type-checks, builds and opens the
    page, and returns `typecheck`, `smokeTest`, `assetReport` and `assetSummary`.
 3. Fix type errors, failed smoke checks and hard Asset findings, then preview again. A
    preview can appear despite type errors, so read `ok`, which needs both checks to
    pass. Keep warnings; they are not failures. `typecheck.error` means the check did
    not run.
-4. After a visible change, look at the phone screenshot and fix what looks wrong. Look
-   at the dark and computer ones too for a new App or a request about looks.
+4. When you can view images, inspect the affected sizes and themes after visible
+   changes. Check phone and computer, light and dark for new Apps, layout or
+   design changes and smoke findings. Fix problems you see.
 5. Call the App's own server routes before reading their logs. Empty logs prove nothing.
 
 Finished when the preview does what was asked. Say what you checked and what remains
@@ -183,8 +186,7 @@ installation, open that path inside this skill's directory.
 
 | When the App needs                                | Load the skill                                                       |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
-| A look that fits its subject, or a better one     | `app-design`                                                         |
-| A working App to start from                       | `app-recipes`                                                        |
+| Working examples of a similar interaction         | `app-recipes`                                                        |
 | Any capability beyond a page                      | `cloudflare-platform-native`, which names the right one              |
 | An icon, favicon, install icon or logo            | `app-icons`                                                          |
 | Files, uploads and where they are kept            | `assets-and-media`                                                   |

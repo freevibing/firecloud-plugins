@@ -411,7 +411,7 @@ test("says whether it is open, at the place's own time", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-07-07T06:00:00Z"));
   await page.goto("/");
   await expect(page.getByText("Open now, until 20:00")).toBeVisible();
-  await expect(page.locator("tr[aria-current]")).toContainText("Tuesday");
+  await expect(page.locator('[aria-current="date"]')).toContainText("Tuesday");
 });
 
 test("names the next day it opens", async ({ page }) => {
@@ -423,10 +423,14 @@ test("names the next day it opens", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("fits a phone", async ({ page }) => {
+test("visitors on a phone can find the number to call without horizontal scrolling", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const call = page.getByRole("link", { name: "Call 01632 960 144" });
+  await expect(call).toBeVisible();
+  await expect(call).toHaveAttribute("href", "tel:01632960144");
   const spare = await page.evaluate(
     () => document.documentElement.scrollWidth - innerWidth,
   );

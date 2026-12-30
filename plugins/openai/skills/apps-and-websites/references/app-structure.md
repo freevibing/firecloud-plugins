@@ -159,13 +159,29 @@ for every other caller.
 Decide from the marker, never from whether a table has rows: a load that was cut
 off also leaves rows.
 
+## Keep text stable while fonts load
+
+For a custom text face use a licensed local WOFF2 in `public/`. In the CSS imported
+by the client, declare `@font-face` with a URL like `/fonts/reading.woff2`. Name it
+first in the text stack with a close system fallback. Use `font-display: optional`
+so a slow download cannot change text someone has started reading. The builder
+also applies this default to matching local and direct HTTPS text faces in
+compiled CSS. If the owner wants to keep a hosted stylesheet, use the provider's
+optional display setting where available. Firecloud can't change the provider's
+CSS or a custom loader. Check a delayed response before relying on either.
+
+Keep first-view assets small. Load other scripts, weights and display faces
+where needed. Check a
+cold visit on a phone, including a slow or failed download. Keep text readable
+and buttons in place. Never hide the page while waiting for fonts.
+
 ## What the browser side must do
 
-- **Light and dark**: support both, and add a visible toggle where it fits. Keep the global
+- **Light and dark**: support both. Keep the global
   command `window.__firecloudSetTheme("light" | "dark")` working, so that a test can switch
   without knowing the App's screens. The initializer puts it in `src/client.tsx`; there is
-  no theme module or hook to import. It must change the same state the App's own toggle
-  uses: commonly `data-theme` on `<html>`, plus `color-scheme`. Save the choice only if the
+  no theme module or hook to import. If the App has a toggle, both must change the
+  same state, commonly `data-theme` on `<html>`, plus `color-scheme`. Save the choice only if the
   App means to remember it.
 - **Questions and messages**: build forms, dialogs, confirmations and toasts in the App.
   Never use `prompt()`, `alert()`, `confirm()` or `onbeforeunload`, which block the page.

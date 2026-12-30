@@ -1,14 +1,19 @@
 ---
 name: "testing-playwright"
-description: "Save and run focused behavioral regressions for meaningful App interactions and server behavior; use preview smoke for static pages and trivial presentation controls."
+description: "Verify App actions and results. Save behavioral tests for meaningful interactions and server behavior. Use preview checks for static pages and trivial controls."
 ---
 
 # Verify what the person can do
 
-A page-load smoke pass does not prove buttons, forms or server behavior work.
-Choose the smallest runtime check that performs the promised action and asserts
-its observable result. Check each requested control and relevant boundary;
-headings alone and source-string assertions do not prove an interaction.
+Exercise the promised action and assert its observable result. Cover relevant
+boundaries and recovery. Loading a page or finding a heading alone cannot prove
+an interaction.
+
+**Would another design that works equally well pass?** For navigation, use the
+control and verify the destination works at the relevant widths. Avoid assertions
+about DOM structure, CSS, link counts, placement or the absence of an old layout
+unless the brief or an accessibility requirement makes that property essential.
+For a visual requirement, check the visible result directly.
 
 Checking requested interactions is part of building the App: do it before
 finishing, without asking whether the person wants testing. Reuse passing checks
