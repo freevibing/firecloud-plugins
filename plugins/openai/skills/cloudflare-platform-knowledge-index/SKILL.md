@@ -67,7 +67,11 @@ it holds, so an App needs no table of its own for them.
 `GET /v1/knowledge/items?limit=50&cursor=…` lists the library's documents. It
 needs the `inspect` grant. `limit` is 1 to 100 (50 when left out). The answer is
 `{ items, cursor }`; pass `cursor` back to read the next page, until it is
-`null`. Deleting a document removes it, and its name, from the list.
+`null`. Deleting a document removes it, and its name, from the list. A document
+that is being replaced or deleted, or that the index is slow to report on, is
+listed with its last known `status`, and `stats` counts it the same way. Read
+one item for its state right now; that read answers `503` with
+`knowledge_item_mutation_in_progress` while the document is changing.
 
 Ingestion is asynchronous and normally returns `202`; poll the returned item id
 before relying on it in search. Forward signed runtime actor headers on
