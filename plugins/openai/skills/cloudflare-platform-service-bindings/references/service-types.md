@@ -116,6 +116,15 @@ export type AppEvents = Fetcher & {
 export type Notifications = Fetcher & {
   send(message: { to: string; title: string; body?: string; url?: string; badge?: number; tag?: string }): Promise<{ status: "sent" | "nobody_to_reach" | "failed"; sent: number; error?: string }>;
 };
+export type CallPerson = { id: string; name?: string; key?: string };
+export type CallReport = { id: string; ended: boolean; invited: string[]; inCall: { person: string; joinedAt: string }[] };
+export type Calls = Fetcher & {
+  create(input: { people: CallPerson[] }): Promise<CallReport>;
+  invite(id: string, input: { people: CallPerson[] }): Promise<CallReport>;
+  remove(id: string, input: { person: string }): Promise<CallReport>;
+  get(id: string): Promise<CallReport>;
+  end(id: string): Promise<CallReport>;
+};
 type Scope = { scope: "app" | "personal" };
 type ImportCaller = Exclude<Caller,"app">;
 type ImportQuote = {quoteId:string; maximumCredits:number; estimatedCredits:number; sha256:string; funding:Data};

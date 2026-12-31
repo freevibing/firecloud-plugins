@@ -7,7 +7,8 @@ description: "Live updates, chat, presence and multiplayer: Firecloud Durable Ob
 
 Use Durable Objects when clients need live updates, presence, ordering or room
 coordination. Sharing saved records across devices alone can use D1 with HTTP;
-activate `cloudflare-platform-data-storage` for that simpler path.
+activate `cloudflare-platform-data-storage` for that simpler path. For people who
+talk with sound or camera, activate `cloudflare-platform-calls`.
 
 For a realtime room, activate **`cloudflare-realtime-room-starter`** before
 writing the implementation. It contains the complete Firecloud manifest,

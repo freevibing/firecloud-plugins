@@ -18,7 +18,7 @@ provider binding, a secret, a provider's address, a container or a shell.
 3. Read `cloudflare-platform-managed-service-auth` before a call that needs a signed-in person,
    changes something, touches a person's own data or costs credits.
 4. Call the service from a Worker route. The browser calls the App's own route, never the
-   binding. Only Live talks from the browser, through the platform's browser module.
+   binding. Only Live and calls talk from the browser, through the platform's browser modules.
 5. Show what `401` and `402` mean before you test the ordinary case.
 6. Show the states where the service is unavailable, waiting, failed or does not support the
    request. Never make up a result.
@@ -42,7 +42,7 @@ provider binding, a secret, a provider's address, a container or a shell.
 ## Who pays
 
 - Give each paid use its own binding (`ai_service`, `browser_service`, `flow_binding`,
-  `semantic_service`, `sandbox_task` or `think_agent`), with a short `description` for the
+  `calls`, `semantic_service`, `sandbox_task` or `think_agent`), with a short `description` for the
   builder, such as "Answers visitors' questions on the homepage". Two features that cost credits
   for different reasons get two bindings. The AI steps of a Flow count toward its `flow_binding`.
 - At first, people pay for every use with their own credits. If the person asked for no sign-in or

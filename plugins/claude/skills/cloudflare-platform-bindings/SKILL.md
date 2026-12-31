@@ -77,6 +77,7 @@ telemetry_dataset
 ratelimit
 request_guard
 notifications
+calls
 images
 semantic_service
 vector_index
@@ -85,7 +86,7 @@ knowledge_index
 
 | Availability | Types |
 | --- | --- |
-| Available in preview and publish | `app_config`, `connector`, `connection`, `app_events`, `ai_service`, `flow_binding`, `user_files`, `documents`, `versioned_content`, `email_service`, `media_service`, `image_library`, `video_library`, `sandbox_task`, `think_agent`, `browser_service`, `browser_rendering`, `worker_loader`, `d1`, `durable_object_namespace`, `kv_namespace`, `r2_bucket`, `queue`, `app_workflow`, `telemetry_dataset`, `ratelimit`, `request_guard`, `notifications`, `semantic_service`, `vector_index`, `knowledge_index` |
+| Available in preview and publish | `app_config`, `connector`, `connection`, `app_events`, `ai_service`, `flow_binding`, `user_files`, `documents`, `versioned_content`, `email_service`, `media_service`, `image_library`, `video_library`, `sandbox_task`, `think_agent`, `browser_service`, `browser_rendering`, `worker_loader`, `d1`, `durable_object_namespace`, `kv_namespace`, `r2_bucket`, `queue`, `app_workflow`, `telemetry_dataset`, `ratelimit`, `request_guard`, `notifications`, `calls`, `semantic_service`, `vector_index`, `knowledge_index` |
 | Parsed but blocked in preview | `images` |
 | Registered but unavailable | Secret reference (`secret_ref`), Raw Images binding (`raw_images_unavailable`) |
 | Refused in preview and publish; see `cloudflare-platform-service-bindings` | `service`, `workflow` |

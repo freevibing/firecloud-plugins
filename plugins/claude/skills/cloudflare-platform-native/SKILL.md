@@ -35,6 +35,8 @@ filesystem installation, open the same files in the skill's directory.
   passkeys also need `sign-in-parts`. Never write token tables, sign-in emails or WebAuthn.
 - Chat, presence, multiplayer or anything that updates live: `cloudflare-platform-realtime`
   (`durable_object_namespace`).
+- Voice, video or screen calls between people: `cloudflare-platform-calls` (`calls`).
+  Never write WebRTC.
 - Visitors who upload or share pictures or video: `cloudflare-platform-content-moderation`.
   Offer it and say what it costs before you add it.
 - 3D, WebGL or a game: `three-d-apps-and-games`.
@@ -105,7 +107,7 @@ has each binding's options.
 
 <!-- GENERATED:resource-provider-summary:start -->
 
-Preview-ready generated-app bindings: `app_config`, `connector`, `connection`, `app_events`, `ai_service`, `flow_binding`, `user_files`, `documents`, `versioned_content`, `email_service`, `media_service`, `image_library`, `video_library`, `sandbox_task`, `think_agent`, `browser_service`, `browser_rendering`, `worker_loader`, `d1`, `durable_object_namespace`, `kv_namespace`, `r2_bucket`, `queue`, `app_workflow`, `telemetry_dataset`, `ratelimit`, `request_guard`, `notifications`, `semantic_service`, `vector_index`, `knowledge_index`.
+Preview-ready generated-app bindings: `app_config`, `connector`, `connection`, `app_events`, `ai_service`, `flow_binding`, `user_files`, `documents`, `versioned_content`, `email_service`, `media_service`, `image_library`, `video_library`, `sandbox_task`, `think_agent`, `browser_service`, `browser_rendering`, `worker_loader`, `d1`, `durable_object_namespace`, `kv_namespace`, `r2_bucket`, `queue`, `app_workflow`, `telemetry_dataset`, `ratelimit`, `request_guard`, `notifications`, `calls`, `semantic_service`, `vector_index`, `knowledge_index`.
 Preview blocks unavailable bindings: `images`.
 Registered but not yet available in the generated-app manifest: Secret reference (`secret_ref`), Raw Images binding (`raw_images_unavailable`).
 Refused in every App manifest: `service`, `workflow`. Firecloud adds service bindings itself, under its own binding types.
