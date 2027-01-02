@@ -39,22 +39,38 @@ for unchanged source. Report an actual tool or access limitation if blocked.
 
 Read `references/isolated-tests.md` for the supported file shape, fixtures and
 test auth. Add `@playwright/test` to the App's `devDependencies` for portability.
-The suite uses fresh isolated data and leaves the person's preview alone; no
-prior preview is needed. Save the test before running it, then finish the final
-preview after all source and test edits. Use real labels and expected values from
-the App, for example:
+The suite uses fresh data and leaves the person's preview alone. Save the tests
+before running them, then finish the final preview after all edits.
+
+Design new suites around independent journeys. Give each its own data and
+check what it reads and changes. Browser contexts start fresh, but cases share
+the database, identity and module state. Even separate edits can change a
+shared total. Group independent cases as below. Keep related steps in one
+case and leave shared setup, ordered captures and uncertain cases sequential.
+When every case in a file is independent, use
+`test.describe.configure({ mode: "parallel" })` before the first case.
+
+Use real labels and expected values from the App.
 
 ```ts
 // /app/tests/records.spec.ts
 import { expect, test } from "@playwright/test";
 
-test("a saved title survives reload", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Title").fill("Example");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved");
-  await page.reload();
-  await expect(page.getByLabel("Title")).toHaveValue("Example");
+test.describe.parallel(() => {
+  test("a saved title survives reload", async ({ page }) => {
+    await page.goto("/records/first");
+    await page.getByLabel("Title").fill("Example");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("status")).toHaveText("Saved");
+    await page.reload();
+    await expect(page.getByLabel("Title")).toHaveValue("Example");
+  });
+
+  test("an archived record stays read only", async ({ page }) => {
+    await page.goto("/records/archived");
+    await expect(page.getByText("Archived")).toBeVisible();
+    await expect(page.getByLabel("Title")).toBeDisabled();
+  });
 });
 ```
 

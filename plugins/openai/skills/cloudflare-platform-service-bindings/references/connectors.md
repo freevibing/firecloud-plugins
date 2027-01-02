@@ -16,6 +16,8 @@ a service's id, its calls or their inputs. Each result gives:
 - `callsAreLive`: the list needs a connected account. In Firecloud App chat, connect
   from + if offered and look up the service again. If you cannot see the calls, say so.
   A chat login gives the App no permission to use it.
+- `ownAccountOnly`, when present, says why this service can't be the App's own account:
+  each person connects theirs, and a build that names it as the App's own is refused.
 - `appLogin`, when present, describes the shared account option. Its `blockedMoneyCalls`
   lists calls forbidden through that account, even if they appear in `calls`. For example,
   discovering Stripe does not let a shared login transfer money or run a marketplace.

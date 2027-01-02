@@ -181,12 +181,22 @@ Supported Firecloud test contract:
 - `import { expect, test } from "@playwright/test"`
 - `test(...)`, `test.describe(...)`, `test.skip(...)`, `test.only(...)`
 - `test.beforeEach(...)` / `test.afterEach(...)`
-- `test.describe.parallel(() => { ... })` for independent cases only. Up to four
-  cases can overlap inside one group. Pages and browser storage are separate.
-  The App, its database, test identity and module variables are shared. Keep
-  dependent edits, hooks, scene capture and recording serial. Ordinary tests
+- `test.describe.parallel(() => { ... })` runs up to four independent cases
+  together. Keep scene capture and recording serial. Ordinary tests
   and separate groups run in order. Suites using hooks or a graphics session
   run sequentially.
+- `test.describe.configure({ mode: "parallel" })` before the first case or group
+  opts in that file or describe block. A nested block can use `mode: "default"`
+  to run sequentially. Only these modes are supported.
+
+For a design release, keep the exact named checks at each layer. An anonymous
+parallel group preserves their names. For example, a read-only release check
+and a narrow-screen validation check on a separate draft may be independent.
+Keep a save and its reload together. Check the shared server data and identity
+first. Changing the group changes the reviewed source, so review it again.
+
+Supported browser helpers include
+
 - fixtures: `{ page, context, browser, baseURL, request }`, and
   `advance` and `measureFrames` for 3D
 - Cloudflare Playwright's standard locator, page and scalar assertions, including

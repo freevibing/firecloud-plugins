@@ -166,8 +166,14 @@ and ordered reads for full coverage.
 ### The second check
 
 A search finds passages by words and by meaning. It can then have a second
-model read each passage against the question and drop those it scores low. This
-second check is off unless a search asks for it:
+model read each passage against the question. What this second check does
+depends on the library's profile.
+
+New libraries use `general-v3`, where it is on. It puts the best passages first
+and never drops one, so leave it on. `reranking: { enabled: false }` skips it.
+
+Libraries made earlier use `general-v2`, where it is off unless a search asks
+for it, and drops the passages it scores low:
 
 ```ts
 ai_search_options: {
@@ -183,6 +189,7 @@ result shows it. Leave it off when a missed passage is worse than an extra one,
 as when a model reads the passages and answers from them. Without it a search
 returns its closest passages even when none answers the question, so never
 present them as proof that the library holds the answer, or as all there is.
+That holds for every profile.
 
 Passages are found more reliably when each is about one thing. For long
 documents, consider ingesting short passages that begin with the document's
