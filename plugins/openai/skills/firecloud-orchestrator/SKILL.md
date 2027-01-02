@@ -39,6 +39,8 @@ do NOT just write files to your local disk (those cannot be deployed). The loop 
 10. `preview_app` — build + deploy a private preview (auto-runs the smoke test);
    reinspect its `assetReport` / `assetSummary` before declaring readiness.
 11. `get_app_preview_url` — read the named preview URL; `run_app_smoke_test` to re-check.
+   If the preview asks for sign-in, `create_app_preview_test_session` returns a link that
+   opens it in your browser as a test customer. Never ask the person for an emailed code.
 12. Exercise important runtime routes, then call `read_app_runtime_logs` for bounded
    preview/published errors that a page-load smoke test may not reach.
 

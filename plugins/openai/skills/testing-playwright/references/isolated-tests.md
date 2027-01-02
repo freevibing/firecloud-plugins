@@ -62,6 +62,65 @@ inspect its failed test and cleanup receipt before deciding what needs another
 intentional capture. Repeat the same key after a disconnect to recover the original
 operation. An interrupted/uncertain operation is not permission to rerun paid work.
 
+## Apps that draw with WebGL or WebGPU
+
+Previews, smoke checks, `run_app_tests`, `capture_app_scenes` and
+`record_app_video` choose a browser for 3D scenes, maps, product viewers and design
+tools on their own:
+
+- WebGL: the lab browser, without a graphics card, at about 1 to 6 pictures a second.
+- WebGPU: a computer with a graphics card, at the speed a person sees.
+
+Set `webgl` to `"always"` when the App asks for WebGL only after an action, or to
+`"never"` to see what people without 3D drawing see. Set it to `"card"` to judge
+speed or to play for a while. Runs with the card are limited and last at most about
+four minutes, so find ordinary faults in the other browsers first.
+
+- Read `webgl` in the result first. `session` names the browser: `card`, `lab` or
+  `standard`. `drawn: false` means that nobody saw the 3D view: say so, and do not
+  change the App for it.
+- To see the 3D view, open the screenshots of a preview or capture scenes.
+- A canvas that stays empty fails a smoke check and is a warning in a test.
+- Give `run_app_tests` a `timeoutMs` of 240000 or more, and scenes and recordings
+  180000, which is their limit. In the lab browser judge looks and behavior, never
+  speed.
+- `await advance(3000)` moves the App's own clock by three seconds and draws only
+  the last picture. The clock then stands still until the next `advance`;
+  `await page.clock.resume()` lets it run again. Use it to reach a later moment
+  of play or the end of a camera flight.
+- `advance(ms, { draw: "all" })` draws every picture, for effects that a shader
+  computes from the picture before. It takes seconds for each 100 ms.
+- Tests in the lab browser draw at half the pixels with the same layout. `captureScene` and
+  `recordScene` draw at full size. A recording from the lab browser shows that
+  an action works, not how smoothly it moves.
+
+In `capture_app_scenes`:
+
+```js
+await page.getByRole("button", { name: "Start" }).click();
+await advance(2000);
+await expect(page.getByRole("status")).toHaveText("Wave 1");
+await captureScene("first-wave");
+```
+
+With `webgl: "card"`, play with the real keys and mouse and measure meanwhile:
+
+```js
+await page.getByRole("button", { name: "Start" }).click();
+await page.keyboard.down("KeyW");
+const speed = await measureFrames(5000);
+await page.keyboard.up("KeyW");
+return speed; // { framesPerSecond, slowestMs, graphicsCard }
+```
+
+Trust the numbers only when `graphicsCard` is true. The card is an ordinary one for
+servers: a scene that is slow there is slow on most laptops, and a phone is slower.
+The computer opens the App, the addresses its code names and public code libraries;
+`webgl.note` names any other address it refused.
+
+`advance` and `measureFrames` exist only in Firecloud's runner; keep them out of
+suites that must also run elsewhere.
+
 ## Generated test file shape
 
 Put the App's behavioral regression tests under `/app/tests/`, for example. The platform
@@ -122,7 +181,14 @@ Supported Firecloud test contract:
 - `import { expect, test } from "@playwright/test"`
 - `test(...)`, `test.describe(...)`, `test.skip(...)`, `test.only(...)`
 - `test.beforeEach(...)` / `test.afterEach(...)`
-- fixtures: `{ page, context, browser, baseURL, request }`
+- `test.describe.parallel(() => { ... })` for independent cases only. Up to four
+  cases can overlap inside one group. Pages and browser storage are separate.
+  The App, its database, test identity and module variables are shared. Keep
+  dependent edits, hooks, scene capture and recording serial. Ordinary tests
+  and separate groups run in order. Suites using hooks or a graphics session
+  run sequentially.
+- fixtures: `{ page, context, browser, baseURL, request }`, and
+  `advance` and `measureFrames` for 3D
 - Cloudflare Playwright's standard locator, page and scalar assertions, including
   form state (`toHaveValue`, `toBeDisabled`, `toBeEnabled`, `toBeChecked`), polling,
   `.not` and custom assertion messages. String `toHaveText` matches the whole

@@ -81,6 +81,24 @@ This checks current source with fresh data and cleanup, without writing files
 or changing the user's preview. Omit `pattern` when supplying `code`.
 For navigation use `/path` or `baseURL`, never the shared preview address.
 
+## Open a signed-in preview in your own browser
+
+When a preview asks for sign-in, call `create_app_preview_test_session` with the
+App's `appHandle` and a `person`, and open the returned `redeemUrl` in your
+browser within two minutes. Never ask the person for an emailed code, read a
+mailbox, or use their own account for a check a test person can do.
+
+- **Two customers:** sign in as `customer_a` and `customer_b` in two separate
+  browser profiles. Save something as one and check that the other cannot see it
+  or open its address. Each stays the same person in this App next time.
+- **Cost:** a test person spends nothing unless you set `maxCredits`. Set it only
+  with the person's agreement, and keep it small.
+- **Connections** act on real outside accounts, so they stay closed unless you set
+  `allowConnections`. Ask first. Flows stay closed.
+- **Admin pages** stay closed: test people are customers. Check that they are
+  refused there, and say plainly that the admin's own view was not checked.
+- **Finished:** call `end_app_preview_test_session`. Otherwise it ends by itself.
+
 ## Quick preview actions
 
 Call `run_app_smoke_test({ appHandle, actions })` after `preview_app`. It checks the

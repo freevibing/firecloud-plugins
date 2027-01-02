@@ -48,16 +48,16 @@ Ordinary imports do not create automatic split chunks.
   helper package adds an unnecessarily large dependency tree.
 
 For 3D/WebGL, activate `three-d-apps-and-games`: it owns the tested dependency
-versions, named imports and alternatives to heavy helper packages.
+versions and says what each helper library adds.
 
 ## Build time for large dependency trees
 
 The first build of an App downloads and unpacks its whole dependency tree
 before bundling, and a build has a fixed time allowance. The default (600
 seconds for the whole build, 180 seconds for each compile pass) fits ordinary
-trees. An App whose tree is unusually large — a full 3D stack with helper
-libraries and post-processing, a big UI kit plus charts, anything that pulls
-in tens of packages — can ask for more in `/app/firecloud.json`:
+trees, including 3D with its helper libraries. An App whose tree is unusually
+large, such as a big UI kit plus charts plus an editor, can ask for more in
+`/app/firecloud.json`:
 
 ```json
 {

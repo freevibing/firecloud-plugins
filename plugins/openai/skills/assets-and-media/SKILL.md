@@ -38,7 +38,7 @@ an R2 binding merely to serve authored deployment assets.
 
 Put authored images, fonts, robots.txt and optional linked CSS under
 `/app/public`; the App's icon and logo are set as `app-icons` says,
-and the platform makes the favicon and install icons from it. Reference public
+and the platform makes the favicon and install icons from it. For a wide cover, follow the App settings reference in `apps-and-websites`. Reference public
 files by URL path, such as `/images/photo.jpg`.
 Keep heavy bytes out of Worker/browser source, JSON and data URLs. Authored
 media belongs in these files, served separately from executable modules on

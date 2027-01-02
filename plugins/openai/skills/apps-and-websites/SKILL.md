@@ -156,7 +156,9 @@ Finished when the preview does what was asked. Say what you checked and what rem
 unproved. Publish only when the person asked for it.
 
 Both `preview_app` and `run_app_typecheck`, for a check without a preview, take the
-App's `appHandle`.
+App's `appHandle`. When the preview asks for sign-in, open it as a test person with
+`create_app_preview_test_session`, as `testing-playwright` explains. Do not ask
+the person for a code.
 
 ## Make a video of the App
 

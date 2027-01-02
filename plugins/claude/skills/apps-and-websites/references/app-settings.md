@@ -93,7 +93,25 @@ does, and keep wording the owner chose.
   shared links and Templates show both, so write them for the people who will use the
   App, in their language.
 - Writing them does not share or publish the App.
-- Optional `thumbnailLight` and `thumbnailDark` take paths relative to `/app/public`.
+- For an App cover, set `"thumbnail": "cover.webp"` inside `firecloudTemplate`.
+  Paths start in `/app/public`. Optional `thumbnailLight` and `thumbnailDark`
+  override one theme. A shared picture works in both. Firecloud tries the
+  matching choice, common picture, other choice, a usable automatic frame
+  and finally the App identity. Remove all three fields to return to automatic.
+  Keep an existing choice unless asked to change it.
+- Leave a good automatic picture alone. For graphics, slow, sign-in-first
+  or empty pages, prefer a deliberate picture. Reuse suitable hero art,
+  the owner's image, an original drawing or a composed screenshot with
+  sample data. Follow existing permission and spending rules for generation.
+  Never require a paid image. Use static PNG, JPEG, WebP or simple self-contained
+  SVG, up to 4 MiB and 8 million pixels. Avoid scripts, linked files and animation.
+- Check the actual public file in both 2:1 and 16:10 crops, in both themes.
+  Keep the subject central, leaving bottom corners clear for controls.
+  Avoid private data, tiny labels and claims the App cannot deliver.
+  Run preview and review its actual screenshots and warnings separately.
+  For canvas or a delayed scene, set `document.documentElement.dataset.firecloudCover`
+  to `"loading"`, then `"ready"` after paint, or `"error"` or `"private"` to opt out.
+  Repeat after a theme switch.
 - The admin starter flow can fill in missing metadata. Writing the title and
   description stays the builder's job.
 

@@ -41,6 +41,7 @@ filesystem installation, open that path inside this skill's directory.
 | Generate or retrieve image, video, music or speech results                          | `references/media.md`: task discovery, billing/error handling, private result proxy and runtime-agent MCP tools; also read the selected modality below |
 | Generate or edit images                                                             | `references/images.md`                                                                                                                                 |
 | Generate video                                                                      | `references/video.md`                                                                                                                                  |
+| Make a 3D object, or a character or animal that moves, from words or a picture      | `references/models-3d.md`                                                                                                                              |
 | Talk with a person, share a screen or region, or delegate a spoken task to the App  | `references/live.md` for Firecloud cloud Live voice, browser events and cancellation                                                                   |
 | Generate music or speech                                                            | `references/audio.md`                                                                                                                                  |
 

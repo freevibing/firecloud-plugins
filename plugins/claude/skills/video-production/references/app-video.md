@@ -854,5 +854,9 @@ When the owner wants this presentation on a template, call
 `set_template_presentation`. Attach the completed MP4 by its result ID and exact
 template ID, explicitly acknowledging public access with `makePublic: true`.
 
+The same tool sets the template's picture: pass a Library picture's result ID as
+`pictureResultId`, or `null` to go back to the App's automatic picture. What you leave
+out, picture or video, stays as it is.
+
 Creating a private film alone does not authorize publishing it. Keep the source
 recordings, narration and other private inputs private.

@@ -163,6 +163,31 @@ from 0 to 3. Keep the hit count small when expanding. A ranking has no
 offset or total. At the ceiling say more may match. Use document listing
 and ordered reads for full coverage.
 
+### The second check
+
+A search finds passages by words and by meaning. It can then have a second
+model read each passage against the question and drop those it scores low. This
+second check is off unless a search asks for it:
+
+```ts
+ai_search_options: {
+  reranking: {
+    enabled: true;
+  }
+}
+```
+
+It removes passages that only share a topic with the question, but also right
+ones that say the answer in other words or another language, and nothing in the
+result shows it. Leave it off when a missed passage is worse than an extra one,
+as when a model reads the passages and answers from them. Without it a search
+returns its closest passages even when none answers the question, so never
+present them as proof that the library holds the answer, or as all there is.
+
+Passages are found more reliably when each is about one thing. For long
+documents, consider ingesting short passages that begin with the document's
+name and page, each with its own `documentId`.
+
 ## An assistant that searches and reads the App's library
 
 For an App-wide library, select only the tools the assistant needs.
@@ -403,8 +428,8 @@ provider instance, namespace, shard, partition, folder, filter, or reranker
 identifiers. The platform resolves current placement, searches authorized
 same-shard Resources with one exact allowlist, fans out across shards in
 parallel, normalizes scores, and returns each chunk with `resourceId` plus its
-stable document key. Optional final reranking is platform policy, not a caller
-choice. If any shard or ownership check fails, the request returns no chunks;
+stable document key. Joining the results of several Resources is platform
+policy, not a caller choice. If any shard or ownership check fails, the request returns no chunks;
 retry the whole request.
 
 Never decode or manufacture `KNOWLEDGE_CONFIG`, expose it to browser code, or

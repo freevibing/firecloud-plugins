@@ -5,6 +5,8 @@ description: "Create or replace an App's small icon with an SVG, a supplied logo
 
 # App icons
 
+The wide App cover is separate. Keep the icon square and follow the App settings reference in `apps-and-websites` for `firecloudTemplate.thumbnail`.
+
 Every App has one small icon. It shows in the browser tab, in Firecloud next to
 the App's name, and on a phone's home screen when someone installs the App.
 
